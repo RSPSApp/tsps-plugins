@@ -1,14 +1,12 @@
-# NPC and gear Creator
+# Creation Suite
 
-Author: GhostScape. Source: the matching GhostScape feature changes for RSPSApp/tsps.
+Author: GhostScape.
 
-Optional NPC and gear Creator with portable exports. Requires the TSPS tool host, sampled animations, custom combat and gear visual support.
+Build custom gear, NPCs, quests and animations in the TSPS cache editor. The four Creators share a package and keep their own projects. Each can export installable game content.
 
-Install the release ZIP in the server Plugins panel and restart the server. This package does not patch or rebuild the client. Use a TSPS build with the integrations listed above. The source entry ends in `.entry.js` so it is not auto-loaded alongside this package.
+Install the ZIP in World Admin → Plugins and restart the server with `CACHE_EDITOR_ENABLED=1`. Open the cache editor and select a Creator. Use a TSPS server and web client with Creation Suite runtime support for native journals, authored sequences, gear alignment and local playtests. Source and build instructions are in [RSPSApp/tsps](https://github.com/RSPSApp/tsps/tree/main/tools/content-builders).
 
-Start the receiving world with `CACHE_EDITOR_ENABLED=1`, open its client with `?cache=1`, and choose NPC Creator or Gear Creator. Editable projects stay under the installed plugin data directory. Finished exported plugins run without the Creator service. Existing cache textures and native gear rigs are required; independent part animation is creature-only.
-
-Rebuild from a matching TSPS checkout with `node tools/content-builders/package.mjs`; extract `ContentBuilders.plugin.js` from the generated ZIP into this directory. The embedded authoring assets are generated from that source.
+Projects are stored under `plugins/imported/content-builders/data/projects/`. Back up projects as editable JSON before replacing or removing the package. Exported content runs independently of the Creator service.
 
 ## Screenshots
 

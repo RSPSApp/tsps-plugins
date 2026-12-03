@@ -52,11 +52,11 @@
         },
         {
             "id": "content-builders",
-            "name": "NPC and gear Creator",
+            "name": "Creation Suite",
             "author": "GhostScape",
             "category": "@ Ghost Plugins @",
-            "version": "2.2.0",
-            "description": "Optional NPC and gear Creator with portable exports. Requires the TSPS tool host, sampled animations, custom combat and gear visual support.",
+            "version": "2.3.0",
+            "description": "Build and export custom gear, NPCs, quests and animations. Requires the TSPS Creation Suite runtime.",
             "screenshot": "content-builders.webp"
         }
     ]
