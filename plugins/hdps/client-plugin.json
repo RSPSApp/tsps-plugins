@@ -1,0 +1,10 @@
+{
+  "format": "rsps-client-plugin-source",
+  "id": "hdps",
+  "name": "HDPS",
+  "apiVersion": 1,
+  "clientEntry": "src/HdpsPlugin.ts",
+  "geometryEntry": "src/geometry.ts",
+  "build": "node tools/build-client.mjs",
+  "assetOwner": "hdps"
+}

@@ -1,2 +1,8 @@
 /dist/
 /node_modules/
+/.local-assets/
+/plugins/hdps/.cache/
+
+/plugins/hdps/.sdk
+
+/plugins/hdps/tsconfig.local.json

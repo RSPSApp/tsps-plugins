@@ -1,0 +1,58 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "module": "esnext",
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "paths": {
+      "@rsps/client/*": [
+        "./.sdk/*"
+      ],
+      "@runelite/api/*": [
+        "./.sdk/runelite/api/*"
+      ],
+      "@runelite/awt/*": [
+        "./.sdk/runelite/awt/*"
+      ],
+      "@runelite/client/*": [
+        "./.sdk/runelite/client/*"
+      ],
+      "@runelite/impl/*": [
+        "./.sdk/runelite/impl/*"
+      ],
+      "gl-matrix": [
+        "./.sdk/node_modules/gl-matrix"
+      ],
+      "jszip": [
+        "./.sdk/node_modules/jszip"
+      ],
+      "picogl": [
+        "./.sdk/node_modules/picogl"
+      ]
+    },
+    "typeRoots": [
+      "./.sdk/node_modules/@types"
+    ]
+  },
+  "include": [
+    "src",
+    ".sdk/react-app-env.d.ts",
+    ".sdk/picogl.d.ts"
+  ],
+  "exclude": [
+    ".cache",
+    "node_modules"
+  ]
+}

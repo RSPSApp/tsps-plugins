@@ -26,3 +26,12 @@ after startup.
 
 For a local ZIP, run `npm ci` with Node.js 22, then `python3 scripts/package-plugin.py <id>`. To check the whole
 catalogue locally, run `python3 scripts/package-plugin.py --catalogue`.
+
+## Browser plugin sources
+
+Browser plugins have a different runtime and release manifest from server plugins.
+[HDPS](plugins/hdps/README.md) contains the first client renderer module, its
+geometry worker, import tools and optional-cache preparation. Its
+`client-plugin.json` describes the browser and worker entry points. A compatible host
+needs the browser-plugin SDK, renderer hooks and optional asset store. Browser releases
+and cache files use a separate distribution flow from the server catalogue.
