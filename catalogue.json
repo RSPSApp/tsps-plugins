@@ -58,6 +58,24 @@
             "version": "1.0.0",
             "description": "Native monster stats, accuracy estimates and grouped drops. Requires the matching TSPS client and read-only examine APIs.",
             "screenshot": "monster-examine.webp"
+        },
+        {
+            "id": "bestiary",
+            "name": "Bestiary",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Search playable monsters and show their known public spawn locations. Requires the matching TSPS Bestiary client and encounter providers.",
+            "screenshot": "bestiary.webp"
+        },
+        {
+            "id": "leagues-items"
+            "name": "Leagues Items",
+            "author": "Stove",
+            "category": "Community",
+            "version": "1.0.0",
+            "description": "Adds 15 OSRS Leagues items to main worlds—including teleports, storage containers, utility relics, and combat gear—each individually toggleable in plugin config.",
+            "screenshot": "leagues-items.webp"
         }
     ]
 }
