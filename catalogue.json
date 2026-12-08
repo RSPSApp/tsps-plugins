@@ -69,7 +69,7 @@
             "screenshot": "bestiary.webp"
         },
         {
-            "id": "leagues-items"
+            "id": "leagues-items",
             "name": "Leagues Items",
             "author": "Stove",
             "category": "Community",
