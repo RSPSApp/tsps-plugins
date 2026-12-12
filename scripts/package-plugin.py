@@ -28,16 +28,23 @@ def package_plugin(plugin_id, expected_version=None):
         raise ValueError(f"{plugin_id}: manifest version does not match catalogue.json")
 
     output = ROOT / "dist" / f'{plugin_id}-{manifest["version"]}.zip'
-    source_path = directory / f'{manifest["name"]}.plugin.js'
+    entry_name = f'{manifest["name"]}.plugin.js'
+    source = manifest.pop("source", None)
+    if source is None:
+        entry = (directory / entry_name).read_bytes()
+    else:
+        entry = subprocess.check_output(
+            ["node", ROOT / "scripts" / "bundle-source.mjs", directory, source]
+        )
     manifest.pop("config", None)
     config = json.loads(subprocess.check_output(
-        ["node", ROOT / "scripts" / "plugin-config.cjs", source_path]
+        ["node", ROOT / "scripts" / "plugin-config.cjs", "-"], input=entry
     ))
     if config:
         manifest["config"] = config
     files = {
         manifest_path.name: json.dumps(manifest, ensure_ascii=False, indent=4).encode("utf-8") + b"\n",
-        source_path.name: source_path.read_bytes(),
+        entry_name: entry,
     }
     if any(not data or len(data) > 1024 * 1024 for data in files.values()):
         raise ValueError("Each plugin file must be between 1 byte and 1 MiB")
