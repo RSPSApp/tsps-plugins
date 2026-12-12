@@ -1,0 +1,52 @@
+[
+  {
+    "id": "brimstone-testament",
+    "name": "Karuulm Brimstone",
+    "families": ["melee"],
+    "weight": 40,
+    "power": "greater",
+    "effects": [{ "stat": "prayer", "value": -2 }],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "fire", "weaknessEffect": 50, "weaknessCap": 50, "cap": 5,
+      "summary": "Deal fire damage",
+      "lines": ["Deals fire damage.",
+        "Gain 50% of the target's fire weakness as a damage bonus.",
+        "Max +25% damage, capped at +5 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "tempest-needle",
+    "name": "Ralos' Tempest Needle",
+    "families": ["ranged"],
+    "weight": 28,
+    "power": "exceptional",
+    "effects": [{ "stat": "prayer", "value": -3 }],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "air", "weaknessEffect": 50, "weaknessCap": 60, "cap": 6,
+      "summary": "Deal air damage",
+      "lines": ["Deals air damage.",
+        "Gain 50% of the target's air weakness as a damage bonus.",
+        "Max +30% damage, capped at +6 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "ossuary-keeper",
+    "name": "Arceuus Ossuary Keeper",
+    "families": ["armour"],
+    "weight": 24,
+    "power": "exceptional",
+    "effects": [{ "stat": "magic-defence", "min": -9, "max": -6 }],
+    "mechanic": {
+      "kind": "raise-skeleton", "chance": 16, "prayerCost": 2,
+      "summary": "Raise a skeleton on monster kills",
+      "lines": ["16% chance per kill to raise a melee skeleton.",
+        "Lasts up to 8 ticks and swings up to twice.",
+        "Max 2 damage per swing.",
+        "Normal attacks against non-boss monsters only.",
+        "Outside instances and the Wilderness."],
+      "drawbacks": ["Costs 2 Prayer per skeleton raised."]
+    }
+  }
+]

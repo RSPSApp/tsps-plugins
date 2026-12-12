@@ -1,0 +1,128 @@
+[
+  {
+    "id": "sanctified", "name": "Sanctified", "type": "prefix",
+    "families": ["melee", "ranged", "magic"], "weight": 55,
+    "effects": [],
+    "mechanic": {
+      "kind": "bane", "attribute": "undead", "percent": 8, "cap": 3,
+      "summary": "Hit undead harder",
+      "lines": ["+8% hit damage against undead (up to +3)."]
+    }
+  },
+  {
+    "id": "of-demon-hunting", "name": "of Demon Hunting", "type": "suffix",
+    "families": ["melee", "ranged", "magic"], "weight": 55,
+    "effects": [],
+    "mechanic": {
+      "kind": "bane", "attribute": "demon", "percent": 8, "cap": 3,
+      "summary": "Hit demons harder",
+      "lines": ["+8% hit damage against demons (up to +3)."]
+    }
+  },
+  {
+    "id": "of-the-harvest", "name": "of the Harvest", "type": "suffix",
+    "families": ["armour"], "weight": 45,
+    "effects": [],
+    "mechanic": {
+      "kind": "reap", "resource": "hitpoints", "amount": 1, "minimumTargetHp": 20, "cooldownTicks": 12,
+      "summary": "Kills heal you",
+      "lines": ["Heal 1 HP after killing a monster with 20+ max HP.", "12-tick cooldown."]
+    }
+  },
+  {
+    "id": "cinder-laced", "name": "Cinder-laced", "type": "prefix",
+    "families": ["melee", "magic"], "weight": 38, "power": "greater", "rareFavored": true,
+    "effects": [],
+    "mechanic": {
+      "kind": "burn", "chance": 16, "damage": 4, "cooldownTicks": 16,
+      "summary": "Burn monsters you hit",
+      "lines": ["16% chance to burn a monster you hit.", "Burn deals 4 total damage over time.", "16-tick cooldown."]
+    }
+  },
+  {
+    "id": "of-the-last-stroke", "name": "of the Last Stroke", "type": "suffix",
+    "families": ["melee", "ranged"], "weight": 40, "power": "greater", "rareFavored": true,
+    "effects": [],
+    "mechanic": {
+      "kind": "execution", "percent": 15, "threshold": 25, "cap": 4,
+      "summary": "Hit wounded monsters harder",
+      "lines": ["+15% hit damage against monsters at 25% HP or less (up to +4)."]
+    }
+  },
+  {
+    "id": "thorned", "name": "Thorned", "type": "prefix",
+    "families": ["armour"], "weight": 35, "power": "greater", "rareFavored": true,
+    "effects": [],
+    "mechanic": {
+      "kind": "thorns", "percent": 15, "cap": 2, "cooldownTicks": 8,
+      "summary": "Reflect monster damage",
+      "lines": ["Reflect 15% of damage taken (up to 2) to the monster that hit you.", "Non-boss monsters outside instances only.", "8-tick cooldown."]
+    }
+  },
+  {
+    "id": "of-the-bullseye", "name": "of the Bullseye", "type": "suffix",
+    "families": ["ranged"], "weight": 30, "power": "greater", "rareFavored": true,
+    "effects": [],
+    "mechanic": {
+      "kind": "critical", "chance": 12, "percent": 30, "cap": 5, "cooldownTicks": 8,
+      "summary": "Chance for a stronger hit",
+      "lines": ["12% chance for +30% damage when you hit a monster (up to +5).", "8-tick cooldown."]
+    }
+  },
+  {
+    "id": "of-rupture", "name": "of Rupture", "type": "suffix",
+    "families": ["melee", "ranged"], "weight": 28, "power": "exceptional", "rareFavored": true,
+    "effects": [{ "stat": "incoming-damage-percent", "value": 2 }],
+    "mechanic": {
+      "kind": "crushing-blow", "chance": 7, "percent": 4, "cap": 12, "cooldownTicks": 12,
+      "cost": { "resource": "hitpoints", "amount": 4 },
+      "summary": "Damage based on target HP",
+      "lines": ["7% chance for extra damage on regular hits against monsters.", "Adds 4% of the monster's current HP (max +12 damage).", "12-tick cooldown."],
+      "drawbacks": ["Costs 4 HP per trigger."]
+    }
+  },
+  {
+    "id": "backfiring", "name": "Backfiring", "type": "prefix",
+    "families": ["melee", "ranged", "magic"], "weight": 7,
+    "effects": [],
+    "mechanic": {
+      "kind": "price", "curse": true, "chance": 20, "cooldownTicks": 6,
+      "cost": { "resource": "hitpoints", "amount": 2 },
+      "summary": "Your hits can cost HP",
+      "lines": ["20% chance to lose up to 2 HP when you hit a monster.", "You keep at least 1 HP.", "6-tick cooldown."]
+    }
+  },
+  {
+    "id": "of-the-empty-font", "name": "of the Empty Font", "type": "suffix",
+    "families": ["magic", "armour"], "weight": 7, "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "price", "curse": true, "chance": 25, "cooldownTicks": 8,
+      "cost": { "resource": "prayer", "amount": 2 },
+      "summary": "Your hits can cost Prayer",
+      "lines": ["25% chance to lose up to 2 Prayer when you hit a monster.", "8-tick cooldown."]
+    }
+  },
+  {
+    "id": "lead-footed", "name": "Lead-footed", "type": "prefix",
+    "families": ["armour"], "weight": 7,
+    "effects": [],
+    "mechanic": {
+      "kind": "price", "curse": true, "chance": 25, "cooldownTicks": 8,
+      "cost": { "resource": "run", "amount": 12 },
+      "summary": "Your hits can cost run energy",
+      "lines": ["25% chance to lose run energy when you hit a monster.", "Drains up to 12% of a full run bar.", "8-tick cooldown."]
+    }
+  },
+  {
+    "id": "of-hollow-hunger", "name": "of Hollow Hunger", "type": "suffix",
+    "families": ["melee", "ranged", "magic"], "weight": 8, "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "price", "curse": true, "on": "kill", "chance": 100, "cooldownTicks": 8,
+      "cost": { "resource": "prayer", "amount": 3 },
+      "summary": "Monster kills cost Prayer",
+      "lines": ["Lose up to 3 Prayer after killing a monster.", "8-tick cooldown."]
+    }
+  }
+]
