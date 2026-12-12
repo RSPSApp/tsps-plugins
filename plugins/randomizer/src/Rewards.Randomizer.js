@@ -29,8 +29,17 @@ function describeItem(api, itemId, noted) {
   };
 }
 
-function rewardKey({ source, tier, kind, itemId, noted, maxAmount, odds }) {
-  return JSON.stringify([source, tier, kind, itemId, noted, maxAmount, odds ?? null]);
+function rewardOdds({ source, chance }) {
+  if (source !== "clue" || !Number.isFinite(chance)) return null;
+  if (chance >= 0.1) return "common";
+  if (chance >= 0.01) return "uncommon";
+  if (chance >= 0.001) return "rare";
+  return "very-rare";
+}
+
+function rewardKey(row) {
+  const { source, tier, kind, itemId, noted, maxAmount } = row;
+  return JSON.stringify([source, tier, kind, itemId, noted, maxAmount, rewardOdds(row)]);
 }
 
 function buildRewardMapping(api, seed, settings, chaosItemPools) {
@@ -58,7 +67,8 @@ function buildRewardMapping(api, seed, settings, chaosItemPools) {
     const item = describeItem(api.core, row.itemId, row.noted);
     if (!item) continue;
     const group = [row.source, row.tier, row.kind, item.members, item.form, band(row.maxAmount, AMOUNT_LIMITS)];
-    if (row.odds != null) group.push(row.odds);
+    const odds = rewardOdds(row);
+    if (odds !== null) group.push(odds);
     if (settings.lootBalance === "tier") group.push(item.value);
     rows.push({ key: rewardKey(row), itemId: row.itemId, group });
   }

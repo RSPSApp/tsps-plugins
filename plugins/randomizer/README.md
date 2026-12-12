@@ -95,16 +95,19 @@ uses the ordinary table until the recorded donor is available again.
 
 ### Opting in from a skill plugin
 
-A skill plugin can add eligible item outputs to the `skilling:recipe-catalog` event's
-`recipes` array. Each row provides a stable `key` identifying the source and original
-item, the `itemId`, a lowercase `skill` ID such as `gem-cutting`, the required `level`,
-the `amount` per action, membership, and the item form. Use `members` as a boolean and
-`form` as `single`, `stack`, or `note`. The `category` is `production`, `gathering`, or
-`rewards`. An optional `pool` keeps different types of items apart within a category.
-The form must match the actual item. Declare `members: true` for a members-only item or
-activity. If different recipes claim the same key, that key is omitted from new runs.
+A skill plugin can publish supported award sources through the `skilling:recipe-catalog`
+event's `recipes` array. Each row provides a stable `key` identifying the source and
+original item, the `itemId`, a lowercase `skill` ID such as `gem-cutting`, the required
+`level`, and the `amount` per action. Declare `members: true` for a members-only item or
+activity, and set `form` to `single`, `stack`, or `note` to match the item. Use
+`production`, `gathering`, or `rewards` for the `category`. An optional `pool`
+can keep different types of custom results apart within that category. If conflicting
+recipes advertise the same key, Randomizer leaves that recipe out.
 
-Call `recipeOutput(api, player, key, itemId, amount)` from the skill's successful item
-award path to resolve the output. Gathering plugins can call `giveRecipeBonus` with the
-credited amount after awarding the original resource. The Randomizer adds skills that
-publish eligible rows to character creation automatically.
+Publish the same catalogue for every account mode. Randomizer's eligibility rules for
+built-in skills and its reward bands live in this package. The shared TSPS award events
+retain the original activity checks, grant amounts, and output provenance. The plugin
+adds custom skills that publish eligible rows to character creation automatically.
+
+See the [TSPS reward provider reference](https://github.com/RSPSApp/tsps/pull/7779)
+for the host's output and grant event contracts.

@@ -1,5 +1,6 @@
 "use strict";
 
+const { createRecipePolicy, poolFor } = require("./RecipePolicy.Randomizer");
 const { buildPermutation } = require("./Permutation.Randomizer");
 const { getRun, SKILL_ID_PATTERN } = require("./Run.Randomizer");
 const { buildChaosItemPools, canAwardChaosItem, describeChaosItem, pickChaosItem } = require("./ChaosItems.Randomizer");
@@ -20,7 +21,8 @@ function itemDefinition(core, itemId) {
 }
 
 function normalizeRecipe(core, recipe) {
-  const { key, itemId, level, amount, category = "production", members = false, form = "single", pool } = recipe;
+  const { key, itemId, level, amount, category = "production", members = false, form = "single" } = recipe;
+  const pool = poolFor(recipe);
   const skill = typeof recipe.skill === "string" ? recipe.skill.toLowerCase() : "";
   if (!SKILL_ID_PATTERN.test(skill) || typeof category !== "string" || !Object.hasOwn(SETTING_BY_CATEGORY, category) ||
       !Number.isSafeInteger(level) || level < 1 || !Number.isSafeInteger(amount) || amount < 1 ||
@@ -36,12 +38,14 @@ function normalizeRecipe(core, recipe) {
 }
 
 function getRecipeCatalog(pluginApi, chaos = false) {
-  const catalog = { recipes: [], chaos };
+  const catalog = { recipes: [] };
   pluginApi.emitCustomEvent("skilling:recipe-catalog", catalog);
+  const eligible = createRecipePolicy(pluginApi.core, chaos);
   const byKey = new Map();
   for (const recipe of catalog.recipes) {
     const key = recipe?.key;
     if (typeof key !== "string" || key.length === 0 || byKey.get(key) === null) continue;
+    if (!eligible(recipe)) continue;
     const row = normalizeRecipe(pluginApi.core, recipe);
     const previous = byKey.get(key);
     // A conflicted key cannot identify the source when the skill awards its output.

@@ -4,6 +4,7 @@ const { DEFAULT_SETTINGS, validateSettings } = require("../src/Settings.Randomiz
 const { decodeRunCode, encodeRunCode, runFingerprint } = require("../src/Seed.Randomizer");
 const { buildPermutation } = require("../src/Permutation.Randomizer");
 const Setup = require("../src/Setup.Randomizer");
+const { getRecipeCatalog } = require("../src/Recipes.Randomizer");
 
 test("share codes reproduce the rules and bind borrowed loot tables to the seed", () => {
   const seed = "00".repeat(16);
@@ -36,6 +37,38 @@ test("cross-skill swap order stays stable even when providers register in a diff
   const result = build(rows);
   assert.equal(Object.keys(result).length, rows.length);
   assert.ok(rows.every(row => result[row.key] !== row.itemId));
+});
+
+test("the Hub selects recipes and builds reward tiers from a mode-neutral host catalogue", () => {
+  const I = { BRONZE_SCIMITAR: 1, BRONZE_DAGGER: 2, RAW_LOBSTER: 3, RAW_MONKFISH: 4 };
+  const seeds = [
+    { key: "scimitar", itemId: I.BRONZE_SCIMITAR, skill: "smithing", source: "anvil", label: "Scimitar" },
+    { key: "dagger", itemId: I.BRONZE_DAGGER, skill: "smithing", source: "anvil", label: "Dagger" },
+    { key: "lobster", itemId: I.RAW_LOBSTER, skill: "fishing", source: "catch", category: "gathering" },
+    { key: "monkfish", itemId: I.RAW_MONKFISH, skill: "fishing", source: "catch", category: "gathering" },
+    { key: "silk", itemId: 5, skill: "thieving", source: "stall:silk", label: "silk", chance: 0.5, category: "rewards" },
+    { key: "salvage", itemId: 6, skill: "sailing", source: "salvage:small", label: "Bronze bar", chance: 0.04, category: "rewards" },
+    { key: "wintertodt", itemId: 7, skill: "firemaking", source: "wintertodt:farming", sourceLevel: 41, category: "rewards" },
+    { key: "custom", itemId: 8, skill: "gem-cutting", category: "rewards", pool: "custom shards" },
+  ];
+  const core = {
+    ItemIdentifiers: I,
+    ItemDefinition: { forId: id => ({ getId: () => id, getName: () => "item", isNoted: () => false, isStackable: () => false }) },
+    CacheDefinitions: { getItem: () => ({ placeholderTemplate: -1, isMembers: false }) },
+  };
+  const api = {
+    core,
+    emitCustomEvent(name, request) {
+      assert.equal(name, "skilling:recipe-catalog");
+      assert.deepEqual(Object.keys(request), ["recipes"]);
+      request.recipes.push(...seeds.map(row => ({ level: 1, amount: 1, ...row })));
+    },
+  };
+  const balanced = getRecipeCatalog(api);
+  const chaos = getRecipeCatalog(api, true);
+  assert.deepEqual(balanced.map(row => row.key), ["lobster", "salvage", "wintertodt", "custom"]);
+  assert.deepEqual(chaos.map(row => row.key), ["scimitar", ...balanced.map(row => row.key)]);
+  assert.deepEqual(balanced.map(row => row.pool), [undefined, "uncommon reward", "wintertodt:farming:2", "custom shards"]);
 });
 
 test("native setup uses stock chatbox choices and keeps confirmation behind a separate prompt", () => {
