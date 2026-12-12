@@ -76,6 +76,14 @@
             "version": "1.0.0",
             "description": "Adds 15 OSRS Leagues items to main worlds—including teleports, storage containers, utility relics, and combat gear—each individually toggleable in plugin config.",
             "screenshot": "leagues-items.webp"
+        },
+        {
+            "id": "randomizer",
+            "name": "Randomizer Ironman",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Account-bound recipe, gathering, and loot swaps with shareable seeds and optional Chaos rules. Requires TSPS account mode and reward hooks."
         }
     ]
 }
