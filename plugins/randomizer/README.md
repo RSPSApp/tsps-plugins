@@ -21,7 +21,7 @@ appears during character creation. Use the **Skilling**, **Skills**, **Loot**, a
 to set the rules, then click **Review run** and **Start run**. Use `::randomizer` to
 review the rules in game.
 
-The character keeps standard Ironman restrictions permanently. The web client shows a dice badge beside the character's name in chat. Native RuneLite
+The character's standard Ironman mode is locked. The web client shows a dice badge beside the character's name in chat. Native RuneLite
 uses the stock chatbox menus and Ironman helmet. The server generates a seed when the player confirms a new run
 and saves the settings and item mappings with the character. Logging out or updating the
 drop catalog does not reroll the mapping. Other characters use their own settings or the
@@ -29,6 +29,10 @@ ordinary rewards.
 
 If you disable the plugin, existing characters keep their Ironman lock and use
 ordinary rewards. Re-enable it and restart the world to resume their saved run.
+An administrator can use `::ironman unlock <player>` to remove the lock from an
+online character. The character remains a standard Ironman, and Randomizer stops
+changing their rewards and showing its chat badge. Their saved rules and share code
+remain available through `::randomizer`.
 
 Use `::randomizer seed` to display your share code. A friend can click **Enter run code**
 during Randomizer setup on a fresh character, enter the code, and review the rules

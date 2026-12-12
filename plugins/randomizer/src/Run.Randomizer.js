@@ -15,6 +15,14 @@ function getRun(player) {
   return run.settings && typeof run.settings === "object" && !Array.isArray(run.settings) ? run : null;
 }
 
+function getActiveRun(player) {
+  const run = getRun(player);
+  if (!run) return null;
+  const account = { player };
+  api.emitCustomEvent("ironman:mode", account);
+  return account.locked === true && account.mode === "ironman" ? run : null;
+}
+
 function availableSkillIds() {
   const { getRecipeCatalog } = require("./Recipes.Randomizer");
   return [...new Set(getRecipeCatalog(api).map(row => row.skill))].sort();
@@ -67,6 +75,7 @@ function showSettings({ player, parts }) {
     player.sendMessage("Randomizer is an Ironman account option during initial setup.");
     return;
   }
+  if (!getActiveRun(player)) player.sendMessage("This Randomizer run is inactive.");
   if (parts?.[1]?.toLowerCase() === "seed") {
     const code = getShareCode(run);
     player.sendMessage(code ? `Randomizer share code: ${code}` : "This run does not have a share code on this world.");
@@ -118,5 +127,5 @@ function attach(pluginApi) {
   pluginApi.registerCommand("randomizer", showSettings, undefined, "View your Randomizer rules or use ::randomizer seed to share them.");
 }
 
-module.exports = { attach, createRun, getRun, getShareCode, parseSharedRunCode,
+module.exports = { attach, createRun, getRun, getActiveRun, getShareCode, parseSharedRunCode,
   validateSettings, DEFAULT_SETTINGS, RANDOMIZER_RUN_ATTRIBUTE, SKILL_ID_PATTERN };

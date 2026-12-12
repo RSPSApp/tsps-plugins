@@ -1,7 +1,7 @@
 "use strict";
 
 const { createHash } = require("node:crypto");
-const { getRun } = require("./Run.Randomizer");
+const { getActiveRun } = require("./Run.Randomizer");
 
 const PROTECTED_TABLE = /(?:^|_)(?:tutorial_island|gauntlet|soul_wars)(?:_|$)/i;
 const RESTRICTED_VARIANT = /\b(?:diary|slayer task|while on task|quest)\b/i;
@@ -114,7 +114,7 @@ function buildNpcTableMapping(api, seed, settings) {
 
 function resolveTable(request) {
   const { player, table, isContextualRow, findTable, describeSharedTables } = request;
-  const run = getRun(player);
+  const run = getActiveRun(player);
   if (!run?.npcTables || !tableEnabled(run.settings) || !sourceEligible(table) ||
       !Object.hasOwn(run.npcTables, table.table_id)) return;
   const entry = run.npcTables[table.table_id];

@@ -510,7 +510,7 @@ function holdMovement({ player, packet }) {
 }
 
 function chatBadge(request) {
-  if (!Run.getRun(request.player)) return;
+  if (!Run.getActiveRun(request.player)) return;
   request.badges ??= [];
   request.badges.push(badge.frame);
 }

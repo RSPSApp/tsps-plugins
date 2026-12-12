@@ -1,7 +1,7 @@
 "use strict";
 
 const { buildPermutation } = require("./Permutation.Randomizer");
-const { getRun } = require("./Run.Randomizer");
+const { getActiveRun } = require("./Run.Randomizer");
 const { buildChaosItemPools, canAwardChaosItem, describeChaosItem, pickChaosItem } = require("./ChaosItems.Randomizer");
 
 const SETTING_BY_SOURCE = { clue: "lootClues", barrows: "lootBarrows" };
@@ -76,7 +76,7 @@ function buildRewardMapping(api, seed, settings, chaosItemPools) {
 }
 
 function resolveReward(request) {
-  const run = getRun(request.player);
+  const run = getActiveRun(request.player);
   if (!run?.rewards || !Object.hasOwn(SETTING_BY_SOURCE, request.row.source)) return;
   const chaos = run.settings.chaosAll || run.settings.chaosRewards;
   if (!chaos && !run.settings[SETTING_BY_SOURCE[request.row.source]]) return;

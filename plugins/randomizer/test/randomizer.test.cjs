@@ -4,6 +4,8 @@ const { DEFAULT_SETTINGS, validateSettings } = require("../src/Settings.Randomiz
 const { decodeRunCode, encodeRunCode, runFingerprint } = require("../src/Seed.Randomizer");
 const { buildPermutation } = require("../src/Permutation.Randomizer");
 const Setup = require("../src/Setup.Randomizer");
+const Run = require("../src/Run.Randomizer");
+const Recipes = require("../src/Recipes.Randomizer");
 const { getRecipeCatalog } = require("../src/Recipes.Randomizer");
 
 test("share codes reproduce the rules and bind borrowed loot tables to the seed", () => {
@@ -69,6 +71,49 @@ test("the Hub selects recipes and builds reward tiers from a mode-neutral host c
   assert.deepEqual(balanced.map(row => row.key), ["lobster", "salvage", "wintertodt", "custom"]);
   assert.deepEqual(chaos.map(row => row.key), ["scimitar", ...balanced.map(row => row.key)]);
   assert.deepEqual(balanced.map(row => row.pool), [undefined, "uncommon reward", "wintertodt:farming:2", "custom shards"]);
+});
+
+test("unlocking a saved run stops reward swaps and the badge across relog", () => {
+  const hooks = new Map();
+  const saved = { version: 2, settings: DEFAULT_SETTINGS, recipes: { "example": 2 } };
+  const attributes = new Map([["randomizer:run", saved], ["ironman:locked-mode", "ironman"]]);
+  const playerFor = () => ({ getAttribute: key => attributes.get(key) });
+  const api = {
+    core: {
+      ItemDefinition: { forId: id => ({ getId: () => id, getName: () => "item", isNoted: () => false, isStackable: () => false }) },
+      CacheDefinitions: { getItem: () => ({ placeholderTemplate: -1 }) },
+    },
+    emitCustomEvent(name, query) {
+      assert.equal(name, "ironman:mode");
+      query.mode = "ironman";
+      query.locked = query.player.getAttribute("ironman:locked-mode") === "ironman";
+    },
+    onCustomEvent: (name, handler) => hooks.set(name, handler),
+    persistAttribute() {},
+    registerCommand() {},
+    registerCustomInterface() {},
+    onInterfaceActionButton() {},
+    onPlayerLogout() {},
+    onPlayerDisconnect() {},
+    onCommand() {},
+  };
+  Run.attach(api);
+  Recipes.attach(api);
+  Setup.attach(api);
+  function check(player, itemId, hasBadge) {
+    const reward = { player, recipeKey: "example", itemId: 1 };
+    hooks.get("skilling:recipe-output")(reward);
+    assert.equal(reward.itemId, itemId);
+    const badge = { player };
+    hooks.get("account:chat-icon")(badge);
+    assert.equal(Boolean(badge.badges?.length), hasBadge);
+    assert.equal(Run.getRun(player), saved);
+  }
+  const player = playerFor();
+  check(player, 2, true);
+  attributes.delete("ironman:locked-mode");
+  check(player, 1, false);
+  check(playerFor(), 1, false);
 });
 
 test("native setup uses stock chatbox choices and keeps confirmation behind a separate prompt", () => {

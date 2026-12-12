@@ -2,7 +2,7 @@
 
 const { createRecipePolicy, poolFor } = require("./RecipePolicy.Randomizer");
 const { buildPermutation } = require("./Permutation.Randomizer");
-const { getRun, SKILL_ID_PATTERN } = require("./Run.Randomizer");
+const { getActiveRun, SKILL_ID_PATTERN } = require("./Run.Randomizer");
 const { buildChaosItemPools, canAwardChaosItem, describeChaosItem, pickChaosItem } = require("./ChaosItems.Randomizer");
 
 const SETTING_BY_CATEGORY = {
@@ -97,7 +97,7 @@ function buildRecipeMappings(pluginApi, seed, settings, chaosItemPools) {
 }
 
 function resolveRecipeOutput(request) {
-  const run = getRun(request.player);
+  const run = getActiveRun(request.player);
   const mapping = request.bonus ? run?.recipeBonuses : run?.recipes;
   if (!mapping || !Object.hasOwn(mapping, request.recipeKey)) return;
   const id = mapping[request.recipeKey];
@@ -121,7 +121,7 @@ function attach(pluginApi) {
 }
 
 function granted({ player, recipeKey, itemId, bonus }) {
-  const run = getRun(player);
+  const run = getActiveRun(player);
   const mapping = bonus ? run?.recipeBonuses : run?.recipes;
   if (mapping?.[recipeKey] !== itemId) return;
   const name = api.core.ItemDefinition.forId(itemId).getName();

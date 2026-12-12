@@ -1,7 +1,7 @@
 "use strict";
 
 const { buildPermutation } = require("./Permutation.Randomizer");
-const { getRun } = require("./Run.Randomizer");
+const { getActiveRun } = require("./Run.Randomizer");
 const { buildChaosItemPools, canAwardChaosItem, describeChaosItem, pickChaosItem } = require("./ChaosItems.Randomizer");
 const BOSS_NAMES = new Set(require("./boss-names.json"));
 
@@ -181,7 +181,7 @@ function resolveChaosLootItems(event, mapping) {
 }
 
 function resolveLootItems(event) {
-  const run = getRun(event.player);
+  const run = getActiveRun(event.player);
   if (!run?.loot || !run.settings) return;
   if (run.settings.chaosAll) return resolveChaosLootItems(event, run.loot);
   if (run.settings.chaosNpcTables) return;
