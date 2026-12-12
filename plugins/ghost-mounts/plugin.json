@@ -1,0 +1,8 @@
+{
+    "format": 1,
+    "id": "ghost-mounts",
+    "name": "Mounts",
+    "version": "2.0.2",
+    "description": "Mount whistles summon companions for ground riding, flight, and cinematic travel. Mount Studio edits creature presets and flight zones. Requires the matching TSPS server APIs and companion client patch.",
+    "category": "@ Ghost Plugins @"
+}
