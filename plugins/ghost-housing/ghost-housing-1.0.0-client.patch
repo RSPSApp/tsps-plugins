@@ -1,0 +1,834 @@
+diff --git a/client/craco.config.js b/client/craco.config.js
+index 4a97c61..180f3e6 100644
+--- a/client/craco.config.js
++++ b/client/craco.config.js
+@@ -113,9 +113,12 @@ module.exports = {
+                             loader.includes("babel-loader") &&
+                             oneOfRule.include === paths.appSrc
+                         ) {
+-                            // The shared editor planners are also CommonJS so Node agent tools
+-                            // can use the same source. App Babel helpers would turn them into ESM.
+-                            oneOfRule.exclude = [/node_modules/, /[\\/]game[\\/]plugins[\\/]editmode[\\/]generation[\\/].*\.js$/];
++                            // Keep the shared editor planners and housing transforms as CommonJS.
++                            oneOfRule.exclude = [
++                                /node_modules/,
++                                /[\\/]game[\\/]plugins[\\/]editmode[\\/]generation[\\/].*\.js$/,
++                                path.join(appRoot, "game/plugins/ghosthousing/Transform.GhostHousing.js"),
++                            ];
+                         }
+                     }
+                     rule.oneOf.unshift(glslLoader);
+diff --git a/client/game/plugins/ghosthousing/BuildingPreview.ts b/client/game/plugins/ghosthousing/BuildingPreview.ts
+new file mode 100644
+index 0000000..bf7a69c
+--- /dev/null
++++ b/client/game/plugins/ghosthousing/BuildingPreview.ts
+@@ -0,0 +1,279 @@
++import {mat4,vec3} from "gl-matrix";
++import type {OsrsClient} from "../../OsrsClient";
++import {PreviewGeometry} from "./PreviewGeometry";
++import type {HousingDraft,HousingValuation} from "./GhostHousingState";
++import {widgetBounds} from "../orbWidgets";
++import type {WidgetActionEvent} from "../../widgets/widgetActionPayload";
++import {sendChat} from "../../../network/serverConnection/outgoing/inventoryChat";
++
++type Point=readonly [number,number,number];
++type Tile={x:number;y:number;viewX:number;viewY:number;points:Point[]};
++const EXTERIOR_DOOR = 0x79c7ea;
++const INTERIOR_DOOR = 0xcba5ee;
++const FLOOR_LINK = 0x94d268;
++const command=(value:string)=>sendChat(`::housing ${value}`);
++const inRows=(rows:number[][]|undefined,x:number,y:number)=>rows?.some(([row,a,b])=>row===y&&x>=a&&x<=b)??false;
++
++const coins = (amount:number) => `${amount.toLocaleString()} gp`;
++const signedPercent = (value:number) => `${value>0?"+":""}${value}%`;
++
++export function describeHomePrice(value:HousingValuation, buyPrice:number) {
++    // The original calculation prices larger footprints at a higher rate per tile.
++    const perTile=value.base/value.tiles;
++    const unit=Number.isInteger(perTile)?coins(perTile):`about ${coins(Math.round(perTile))}`;
++    const factor=(1+value.percent/100).toLocaleString(undefined,{maximumFractionDigits:2});
++    const limit=buyPrice===value.uncapped?null:buyPrice>value.uncapped?"Minimum price":"Maximum price";
++    return {
++        size:`${value.tiles.toLocaleString()} ${value.tiles===1?"tile":"tiles"} × ${unit} each`,
++        base:`Base price ${coins(value.base)}`,
++        adjustment:value.percent===0?"No overall price adjustment":`${signedPercent(value.percent)} overall (×${factor})`,
++        beforeLimit:limit?`${coins(value.uncapped)} before price limits`:null,
++        total:`${limit??"Buy price"} ${coins(buyPrice)}`,
++    };
++}
++
++/** Independent cutaway viewport. Native scene triangles retain their exact world positions.
++ * It never moves the player's camera, teleports them, or changes the public scene.
++ */
++export class BuildingPreview {
++    private priceDetailsOpen=false;
++    private root?:HTMLDivElement;
++    private canvas?:HTMLCanvasElement;
++    private gl?:WebGLRenderingContext|null;
++    private program?:WebGLProgram;
++    private buffer?:WebGLBuffer;
++    private selectionBuffer?:WebGLBuffer;
++    private count=0;
++    private signature="";
++    private draft?:HousingDraft;
++    private tiles:Tile[]=[];
++    private centre:[number,number]=[0,0];
++    private base=0;
++    private radius=20;
++    private target:[number,number,number]=[0,0,0];
++    private fitDistance=20;
++    private fitAspect=-1;
++    private lastFloor=-1;
++    private bounds:{min:number[];max:number[]}|undefined;
++    private framingPoints=new Float32Array();
++    private yaw=-0.65;
++    private pitch=0.75;
++    private zoom=1;
++    private pan:[number,number]=[0,0];
++    private drag?:{x:number;y:number;pan:boolean;travel:number};
++    private matrix=mat4.create();
++    private frameCount=0;
++    private missing=0;
++    private selected?:Tile;
++    private geometry?:PreviewGeometry;
++    private info?:HTMLDivElement;
++    private infoKey="";
++    constructor(private readonly client:OsrsClient){}
++    private mount(){
++        if(this.root)return;
++        const root=this.root=document.createElement("div");root.dataset.ghostHousing="building-preview";
++        Object.assign(root.style,{position:"fixed",zIndex:"25",overflow:"hidden"});
++        const canvas=this.canvas=document.createElement("canvas");Object.assign(canvas.style,{width:"100%",height:"100%",display:"block",touchAction:"none",cursor:"grab"});root.append(canvas);document.body.append(root);
++        root.addEventListener("pointerdown",event=>event.stopPropagation());root.addEventListener("wheel",event=>event.stopPropagation());
++        canvas.addEventListener("contextmenu",event=>event.preventDefault());
++        canvas.addEventListener("pointerdown",event=>{event.preventDefault();canvas.setPointerCapture(event.pointerId);this.drag={x:event.clientX,y:event.clientY,pan:event.button===2||event.button===1||event.shiftKey,travel:0};});
++        canvas.addEventListener("pointermove",event=>{const d=this.drag;if(!d)return;const dx=event.clientX-d.x,dy=event.clientY-d.y;d.travel+=Math.hypot(dx,dy);d.x=event.clientX;d.y=event.clientY;
++            if(d.pan){const scale=this.radius/(Math.max(1,canvas.clientHeight)*this.zoom)*1.5;this.pan[0]-=(Math.cos(this.yaw)*dx+Math.sin(this.yaw)*dy)*scale;this.pan[1]-=(-Math.sin(this.yaw)*dx+Math.cos(this.yaw)*dy)*scale;}
++            else{this.yaw-=dx*.008;this.pitch=Math.max(.18,Math.min(1.5,this.pitch+dy*.008));}
++        });
++        canvas.addEventListener("pointerup",event=>{if(this.drag&&this.drag.travel<4&&event.button===0&&!this.draft?.readOnly)this.pick(event.clientX,event.clientY);this.drag=undefined;canvas.releasePointerCapture(event.pointerId);});
++        canvas.addEventListener("pointercancel",()=>this.drag=undefined);
++        canvas.addEventListener("wheel",event=>{event.preventDefault();this.zoom=Math.max(.35,Math.min(4,this.zoom*Math.exp(-event.deltaY*.001)));},{passive:false});
++        this.mountInfo(root);this.initGL();
++    }
++    private mountInfo(root:HTMLDivElement){
++        const info=this.info=document.createElement("div");
++        Object.assign(info.style,{position:"absolute",inset:"0",pointerEvents:"none",font:"16px 'OSRS Small', serif",color:"#e8ded0",textShadow:"1px 1px #000"});root.append(info);
++    }
++    private updateInfo(draft:HousingDraft){
++        const key=JSON.stringify([draft.definition.price,draft.definition.valuation,draft.ownerName,draft.forSale,draft.floorIndex,draft.readOnly]);if(key===this.infoKey)return;this.infoKey=key;
++        const info=this.info!;info.replaceChildren();
++        const summary=document.createElement("div"),floors=draft.definition.floors,selected=floors[draft.floorIndex??0];
++        const count=(rows:number[][])=>rows.reduce((n,[,a,b])=>n+b-a+1,0);
++        summary.textContent=`${selected.label??"Floor"} / ${count(selected.rows)} tiles`;
++        Object.assign(summary.style,{position:"absolute",top:"10px",left:"12px",color:"#e5c987"});info.append(summary);
++        const buttons:HTMLButtonElement[]=[];const panels:HTMLDivElement[]=[];
++        const disclosure=(title:string,side:"left"|"right",populate:(panel:HTMLDivElement)=>void)=>{
++            const button=document.createElement("button"),panel=document.createElement("div");button.textContent=title;button.setAttribute("aria-expanded",String(this.priceDetailsOpen));
++            Object.assign(button.style,{position:"absolute",[side]:"10px",bottom:"10px",padding:"5px 8px",background:"#332d23ed",color:"#e5c987",border:"1px solid #8f7953",font:"inherit",textShadow:"inherit",pointerEvents:"auto",cursor:"pointer"});
++            Object.assign(panel.style,{display:this.priceDetailsOpen?"block":"none",position:"absolute",[side]:"10px",bottom:"43px",width:side==="right"?"230px":"154px",maxWidth:"calc(100% - 36px)",maxHeight:"calc(100% - 80px)",overflowY:"auto",padding:"10px",background:"#29251bef",border:"1px solid #8f7953",boxShadow:"0 2px 6px #0008",pointerEvents:"auto",lineHeight:"16px"});
++            button.onclick=event=>{event.stopPropagation();const show=panel.style.display==="none";this.priceDetailsOpen=show;for(let i=0;i<panels.length;i++){panels[i].style.display="none";buttons[i].setAttribute("aria-expanded","false");}panel.style.display=show?"block":"none";button.setAttribute("aria-expanded",String(show));};
++            panel.addEventListener("pointerdown",event=>event.stopPropagation());panel.addEventListener("wheel",event=>event.stopPropagation());
++            populate(panel);info.append(panel,button);panels.push(panel);buttons.push(button);
++        };
++        const line=(panel:HTMLElement,text:string,color?:string)=>{const row=document.createElement("div");row.textContent=text;if(color)row.style.color=color;panel.append(row);};
++        const legend=document.createElement("div");Object.assign(legend.style,{position:"absolute",left:"10px",bottom:"10px",padding:"5px 7px",background:"#29251bd9",border:"1px solid #65573e",lineHeight:"14px"});
++        line(legend,"Interior floor","#d3b251");
++        line(legend,"Balcony","#72c7be");
++        line(legend,"Exterior door",`#${EXTERIOR_DOOR.toString(16)}`);
++        line(legend,"Interior door",`#${INTERIOR_DOOR.toString(16)}`);
++        line(legend,"Floor change",`#${FLOOR_LINK.toString(16)}`);
++        line(legend,"Nearby structure","#aaaaaa");
++        info.append(legend);
++        const buyPrice=draft.definition.price??0;
++        disclosure(`Buy value · ${coins(buyPrice)}`,"right",panel=>{
++            const value=draft.definition.valuation;
++            if(!value)return;
++            const price=describeHomePrice(value,buyPrice);
++            line(panel,price.size);
++            line(panel,price.base,"#e5c987");
++            const action=(label:string,run:()=>void)=>{
++                const button=document.createElement("button");
++                button.textContent=label;
++                Object.assign(button.style,{font:"inherit",color:"#e5c987",background:"#332d23",border:"1px solid #8f7953",cursor:"pointer"});
++                button.addEventListener("pointerdown",event=>event.preventDefault());
++                button.onclick=run;
++                return button;
++            };
++            for(const modifier of value.modifiers) {
++                const row=document.createElement("div");
++                if(modifier.percent===0&&modifier.customIndex===undefined)continue;
++                line(row,`${signedPercent(modifier.percent)} ${modifier.name}`,modifier.percent<0?"#e2a79a":"#ded6bc");
++                if(!draft.readOnly&&modifier.customIndex!==undefined) {
++                    const button=action("Remove",()=>command(`draft-price-remove ${modifier.customIndex}`));
++                    button.setAttribute("aria-label",`Remove ${modifier.name} price modifier`);
++                    row.append(button);
++                }
++                panel.append(row);
++            }
++            const total=document.createElement("div");
++            Object.assign(total.style,{marginTop:"6px",paddingTop:"5px",borderTop:"1px solid #65573e"});
++            line(total,price.adjustment);
++            if(price.beforeLimit)line(total,price.beforeLimit);
++            line(total,price.total,"#e5c987");
++            panel.append(total);
++            if(!draft.readOnly) {
++                const button=action("Add price modifier",()=>command("draft-price-add"));
++                button.style.marginTop="6px";
++                panel.append(button);
++            }
++        });
++    }
++    handleWidgetAction(event:WidgetActionEvent):boolean {
++        const uid=event.widget?.uid??event.widget?.id;if(!this.root||uid>>>16!==30026)return false;
++        const id=(uid&65535)&~1;
++        if(id===20){this.zoom=Math.min(4,this.zoom*1.2);return true;}
++        if(id===22){this.zoom=Math.max(.35,this.zoom/1.2);return true;}
++        if(id===24){this.resetCamera();return true;}
++        if(id===30&&!this.draft?.readOnly&&(!this.gl||this.missing>0))return true;
++        return false;
++    }
++    private nativeText(child:number,text:string){const widget=this.client.widgetManager?.getWidgetByUid((30026<<16)|child);if(widget&&widget.text!==text){widget.text=text;this.client.widgetManager.invalidateWidgetRender(widget);}}
++    private resetCamera(){this.yaw=-.65;this.pitch=.75;this.zoom=1;this.pan=[0,0];this.fitAspect=-1;}
++    private initGL(){
++        // An opaque Chromium compositor layer blanked scene pixels below the modal.
++        // Keep alpha compositing enabled even though the preview paints its background.
++        const gl=this.gl=this.canvas!.getContext("webgl",{antialias:true,alpha:true});if(!gl){this.nativeText(40,"The 3D preview requires WebGL. Enable browser graphics, then reopen it.");return;}
++        const shader=(type:number,source:string)=>{const s=gl.createShader(type)!;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)??"Preview shader failed");return s;};
++        const vs=shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 color;void main(){gl_Position=m*vec4(p,1.);color=c;}");
++        const fs=shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 color;void main(){gl_FragColor=vec4(color,1.);}");
++        const program=this.program=gl.createProgram()!;gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
++        this.buffer=gl.createBuffer()!;
++        this.selectionBuffer=gl.createBuffer()!;
++    }
++    private local(p:Point):[number,number,number]{return [p[0]-this.centre[0],-(p[1]-this.base),-(p[2]-this.centre[1])];}
++    private rebuild(draft:HousingDraft){
++        const geometry=this.geometry??=new PreviewGeometry(this.client);geometry.begin();
++        const revision=geometry.revision(draft),floors=draft.definition.floors,index=draft.floorIndex??floors.findIndex(f=>f.plane===draft.plane),selected=floors[index];
++        const visible=floors.map((floor,index)=>({floor,index})).filter(({index:i})=>i===index);
++        const all=visible.flatMap(({floor:f})=>f.rows.flatMap(([y,a,b])=>[[a+(f.offset?.[0]??0),y+(f.offset?.[1]??0)],[b+1+(f.offset?.[0]??0),y+1+(f.offset?.[1]??0)]]));
++        const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);this.centre=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];this.radius=Math.max(9,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*.95);
++        const ground=floors.find(f=>(f.level??f.plane)===0)??selected,gr=ground.rows[0];
++        this.base=geometry.height(gr[1],gr[0],ground.plane,revision);
++        const display=(f:typeof selected,p:Point):Point=>{
++            const offset=f.offset??[0,0],row=f.rows[0];
++            const shift=(f.level??f.plane)<0?this.base-geometry.height(row[1],row[0],f.plane,revision)-(f.level??f.plane)*240/128:0;
++            return [p[0]+offset[0],p[1]+shift,p[2]+offset[1]];
++        };
++        if(this.lastFloor!==index){this.lastFloor=index;this.pan=[0,0];this.zoom=1;}
++        this.fitAspect=-1;
++        const vertices:number[]=[];this.tiles=[];
++        const triangle=(points:readonly Point[],rgb:number,lit=true)=>{
++            const p=points.map(point=>this.local(point));let shade=1;
++            if(lit){const a=vec3.sub(vec3.create(),p[1],p[0]),b=vec3.sub(vec3.create(),p[2],p[0]),n=vec3.normalize(vec3.create(),vec3.cross(vec3.create(),a,b));shade=.60+.40*Math.abs(n[0]*.35+n[1]*.8+n[2]*.48);}
++            for(const point of p)vertices.push(...point,((rgb>>16)&255)/255*shade,((rgb>>8)&255)/255*shade,(rgb&255)/255*shade);
++        };
++        const quad=(points:Point[],rgb:number)=>{triangle([points[0],points[1],points[2]],rgb,false);triangle([points[0],points[2],points[3]],rgb,false);};
++        for(const {floor:f,index:floorIndex}of visible){
++            const shell=(draft.shell??[]).filter(row=>row[6]===floorIndex);
++            const links=shell.filter(row=>row[8]>0);
++            const xs=f.rows.flatMap(([,a,b])=>[a,b]),ys=f.rows.map(([y])=>y),minX=Math.min(...xs)-3,maxX=Math.max(...xs)+3,minY=Math.min(...ys)-3,maxY=Math.max(...ys)+3;
++            for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){
++                const own=inRows(f.rows,x,y),corners:Point[]=[[x,geometry.height(x,y,f.plane,revision)-.02,y],[x+1,geometry.height(x+1,y,f.plane,revision)-.02,y],[x+1,geometry.height(x+1,y+1,f.plane,revision)-.02,y+1],[x,geometry.height(x,y+1,f.plane,revision)-.02,y+1]],points=corners.map(p=>display(f,p));
++                const link=links.some(([,a,b,,,,,,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h);
++                if(own||link)quad(points,link?FLOOR_LINK:inRows(f.balconies,x,y)?0x488f8b:((x+y)&1?0xa38b51:0x998249));
++                if(floorIndex===index)this.tiles.push({x,y,viewX:x+(f.offset?.[0]??0),viewY:y+(f.offset?.[1]??0),points});
++            }
++            for(const row of shell){
++                const [id,x,y,,shape,,,doorKind]=row,own=inRows(f.rows,x,y)||shape<9&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].some(([dx,dy])=>inRows(f.rows,x+dx,y+dy));
++                const rgb=row[8]>0?FLOOR_LINK:doorKind===1?EXTERIOR_DOOR:doorKind===2?INTERIOR_DOOR:own?(shape<4?0xb9ad8c:0x9d8a65):0x575a55;
++                for(const part of geometry.points(row,draft.shell??[],revision))for(let i=0;i+2<part.length;i+=3)triangle(part.slice(i,i+3).map(p=>display(f,p)),rgb);
++            }
++        }
++        this.missing=geometry.loading;
++        const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
++        for(let i=0;i<vertices.length;i+=6)for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],vertices[i+axis]);max[axis]=Math.max(max[axis],vertices[i+axis]);}
++        this.bounds={min,max};this.target=min.map((v,i)=>(v+max[i])/2) as [number,number,number];
++        this.framingPoints=new Float32Array(vertices.length/2);
++        for(let i=0,j=0;i<vertices.length;i+=6)for(let axis=0;axis<3;axis++)this.framingPoints[j++]=vertices[i+axis];
++        this.radius=Math.max(2,Math.hypot(...min.map((v,i)=>max[i]-v))/2*1.08);
++        const gl=this.gl;if(gl&&this.buffer){gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);this.count=vertices.length/6;}
++        this.nativeText(40,this.missing?`Loading ${this.missing} map/model assets...`:"Drag: orbit | Right/Shift-drag: pan | Wheel: zoom");
++    }
++    private pick(clientX:number,clientY:number){
++        const rect=this.canvas!.getBoundingClientRect(),point=[(clientX-rect.left)/rect.width*2-1,1-(clientY-rect.top)/rect.height*2];
++        const inverse=mat4.invert(mat4.create(),this.matrix);if(!inverse)return;
++        const near=vec3.transformMat4(vec3.create(),[point[0],point[1],-1],inverse),far=vec3.transformMat4(vec3.create(),[point[0],point[1],1],inverse);
++        let hit:Tile|undefined,closest=Infinity;
++        for(const tile of this.tiles){const points=tile.points.map(p=>this.local(p));const height=points.reduce((n,p)=>n+p[1],0)/4,t=(height-near[1])/(far[1]-near[1]);if(t<0||t>1)continue;
++            const x=near[0]+(far[0]-near[0])*t+this.centre[0],y=-(near[2]+(far[2]-near[2])*t)+this.centre[1];
++            if(x>=tile.viewX&&x<tile.viewX+1&&y>=tile.viewY&&y<tile.viewY+1&&t<closest){hit=tile;closest=t;}
++        }
++        this.selected=hit;if(!hit)return;
++        command(`draft-select ${hit.x} ${hit.y} ${this.draft!.plane}`);
++        const vertices=[0,1,2,0,2,3].flatMap(i=>{const p=hit.points[i];return [...this.local([p[0],p[1]-.06,p[2]]),.85,.85,.45];});
++        this.gl!.bindBuffer(this.gl!.ARRAY_BUFFER,this.selectionBuffer!);this.gl!.bufferData(this.gl!.ARRAY_BUFFER,new Float32Array(vertices),this.gl!.STATIC_DRAW);
++    }
++    frame(draft:HousingDraft|undefined|null,gameCanvas:HTMLCanvasElement){
++        const bounds=widgetBounds(this.client,(30026<<16)|2);
++        if(!draft||draft.stage!=="review"||draft.viewer===false||!bounds){this.close();return;}
++        this.mount();const changed=this.draft!==draft;this.draft=draft;this.updateInfo(draft);
++        const rect=gameCanvas.getBoundingClientRect(),sx=rect.width/gameCanvas.width,sy=rect.height/gameCanvas.height;
++        Object.assign(this.root!.style,{left:`${rect.left+bounds.x*sx}px`,top:`${rect.top+bounds.y*sy}px`,width:`${bounds.w*sx}px`,height:`${bounds.h*sy}px`});
++        const signature=changed?JSON.stringify([draft.definition,draft.shell,draft.floorIndex,draft.plane]):this.signature;
++        if(signature!==this.signature){const first=!this.signature;this.signature=signature;if(first)this.resetCamera();this.selected=undefined;this.rebuild(draft);}
++        else if(this.missing&&++this.frameCount%30===0)this.rebuild(draft);
++        this.draw();
++    }
++    private draw(){
++        const gl=this.gl,canvas=this.canvas,program=this.program;if(!gl||!canvas||!program)return;
++        const width=Math.max(1,Math.round(canvas.clientWidth*devicePixelRatio)),height=Math.max(1,Math.round(canvas.clientHeight*devicePixelRatio));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
++        gl.viewport(0,0,width,height);gl.clearColor(.10,.105,.09,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
++        const aspect=width/height,verticalFov=.75,horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*aspect);
++        if(this.fitAspect!==aspect){
++            this.fitAspect=aspect;let fit=1;
++            const forward=[Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),Math.cos(this.yaw)*Math.cos(this.pitch)],right=[Math.cos(this.yaw),0,-Math.sin(this.yaw)],up=[-Math.sin(this.yaw)*Math.sin(this.pitch),Math.cos(this.pitch),-Math.cos(this.yaw)*Math.sin(this.pitch)];
++            const horizontal=Math.tan(horizontalFov/2),vertical=Math.tan(verticalFov/2);
++            for(let i=0;i<this.framingPoints.length;i+=3){
++                const x=this.framingPoints[i]-this.target[0],y=this.framingPoints[i+1]-this.target[1],z=this.framingPoints[i+2]-this.target[2];
++                const depth=x*forward[0]+y*forward[1]+z*forward[2];
++                fit=Math.max(fit,depth+Math.abs(x*right[0]+y*right[1]+z*right[2])/horizontal,depth+Math.abs(x*up[0]+y*up[1]+z*up[2])/vertical);
++            }
++            this.fitDistance=fit*1.12;
++        }
++        const distance=this.fitDistance/this.zoom,target:vec3=[this.target[0]+this.pan[0],this.target[1],this.target[2]+this.pan[1]];
++        const eye:vec3=[target[0]+Math.sin(this.yaw)*Math.cos(this.pitch)*distance,target[1]+Math.sin(this.pitch)*distance,target[2]+Math.cos(this.yaw)*Math.cos(this.pitch)*distance];
++        const view=mat4.lookAt(mat4.create(),eye,target,[0,1,0]),projection=mat4.perspective(mat4.create(),.75,width/height,.1,1000);mat4.multiply(this.matrix,projection,view);
++        gl.useProgram(program);gl.uniformMatrix4fv(gl.getUniformLocation(program,"m"),false,this.matrix);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer!);
++        for(const [name,offset]of [["p",0],["c",12]]as const){const location=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,3,gl.FLOAT,false,24,offset);}
++        gl.drawArrays(gl.TRIANGLES,0,this.count);
++        if(this.selected){gl.bindBuffer(gl.ARRAY_BUFFER,this.selectionBuffer!);for(const [name,offset]of [["p",0],["c",12]]as const){gl.vertexAttribPointer(gl.getAttribLocation(program,name),3,gl.FLOAT,false,24,offset);}gl.drawArrays(gl.TRIANGLES,0,6);}
++    }
++    private close(){if(!this.root)return;this.gl?.deleteBuffer(this.buffer!);this.gl?.deleteBuffer(this.selectionBuffer!);this.gl?.deleteProgram(this.program!);this.gl?.getExtension("WEBGL_lose_context")?.loseContext();this.root.remove();this.root=undefined;this.gl=undefined;this.signature="";this.count=0;this.tiles=[];this.selected=undefined;this.geometry=undefined;this.infoKey="";this.priceDetailsOpen=false;this.framingPoints=new Float32Array();this.bounds=undefined;this.fitAspect=-1;this.lastFloor=-1;}
++    dispose(){this.close();}
++}
+diff --git a/client/game/plugins/ghosthousing/GhostHousingPlugin.ts b/client/game/plugins/ghosthousing/GhostHousingPlugin.ts
+new file mode 100644
+index 0000000..9352019
+--- /dev/null
++++ b/client/game/plugins/ghosthousing/GhostHousingPlugin.ts
+@@ -0,0 +1,65 @@
++import {Plugin, type PluginDescriptor} from "@runelite/client/plugins/Plugin";
++import {CLIENT_TOKEN, inject} from "@runelite/client/plugins/PluginInjector";
++import type {OsrsClient} from "../../OsrsClient";
++import {ClientState} from "../../ClientState";
++import {MenuTargetType} from "../../../rs/MenuEntry";
++import type {SimpleMenuEntry} from "../../../ui/menu/MenuEngine";
++import type {MenuTransformContext} from "../../../ui/menu/menuTransforms";
++import {sendChat} from "../../../network/serverConnection/outgoing/inventoryChat";
++import {HousingPlacement} from "./HousingPlacement";
++import {getHousingState} from "./GhostHousingState";
++import type {WidgetActionEvent} from "../../widgets/widgetActionPayload";
++
++const run = (command: string) => sendChat(`::housing ${command}`);
++
++/** Housing sends only authenticated actions. The server owns costs, geometry and permissions. */
++export class GhostHousingPlugin extends Plugin {
++    static descriptor: PluginDescriptor = {name:"GhostHousing",description:"Visit and decorate homes in the live world",enabledByDefault:true,tags:["housing","construction"]};
++    private readonly client: OsrsClient;
++    constructor(client?: OsrsClient) { super(); this.client = client ?? inject<OsrsClient>(CLIENT_TOKEN); }
++    private placement?:HousingPlacement;
++    afterFrame(canvas:HTMLCanvasElement){if(this.isStarted()){this.placement??=new HousingPlacement(this.client);this.placement.frame(canvas);}}
++    handleWidgetAction(event:WidgetActionEvent){return this.isStarted()&&this.placement?.handleWidgetAction(event)===true;}
++    protected async shutDown(){this.placement?.dispose();this.placement=undefined;}
++    private preview(value:Parameters<HousingPlacement["select"]>[0]){this.placement??=new HousingPlacement(this.client);this.placement.select(value);}
++    transformMenuEntries(entries: SimpleMenuEntry[], context: MenuTransformContext): SimpleMenuEntry[] {
++        if (!this.isStarted() || context.surface !== "world") return entries;
++        const state=getHousingState();
++        if (!state.properties.length && !state.canAuthor) return entries;
++        const extra:SimpleMenuEntry[]=[], seen=new Set<string>(), hidden=new Set<SimpleMenuEntry>();
++        const plane=state.draft?.plane??ClientState.plane;
++        for (const entry of entries) {
++            if (entry.targetType!==MenuTargetType.LOC || entry.mapX===undefined || entry.mapY===undefined) continue;
++            const x=ClientState.baseX+entry.mapX,y=ClientState.baseY+entry.mapY,k=`${x},${y},${entry.targetId}`;
++            const furniture=state.furniture?.find(f=>f.plane===plane&&f.locs.some(l=>(l.shownId===undefined?l.id:l.shownId)===entry.targetId&&f.x+l.dx===x&&f.y+l.dy===y));
++            if (furniture && (/^remove$/i.test(entry.option) || (!state.building && /^(build|upgrade)$/i.test(entry.option)))) hidden.add(entry);
++            if(seen.has(k))continue;seen.add(k);
++            const property=state.properties.find(p=>p.doors.some(d=>d.at[0]===x&&d.at[1]===y&&d.at[2]===plane));
++            if(property?.owner && !property.viewerInside && state.inside!==property.id)extra.push({option:property.view?"View vanilla building":"View player home",target:property.owner,
++                onClick:()=>run(`view ${property.id} ${property.view?"vanilla":"home"}`)});
++            if(state.canAuthor && !property && /door|gate/i.test(entry.target??""))extra.push({option:"Register ownable building",target:entry.target,
++                onClick:()=>sendChat(`::housing-register ${entry.targetId} ${x} ${y} ${plane}`)});
++            if(state.building&&furniture)extra.push(
++                {option:"Move furniture",target:furniture.name,onClick:()=>this.preview({...furniture,locs:furniture.baseLocs??furniture.locs})},
++                {option:"Rotate furniture",target:furniture.name,onClick:()=>run(`rotate ${furniture.id}`)},
++                {option:"Remove furniture",target:furniture.name,onClick:()=>run(`remove ${furniture.id}`)});
++        }
++        if(state.canAuthor&&state.draft?.stage==="review"){
++            const tile=entries.find(e=>e.option.toLowerCase()==="walk here"&&e.mapX!==undefined&&e.mapY!==undefined);
++            if(tile){const x=ClientState.baseX+tile.mapX!,y=ClientState.baseY+tile.mapY!,z=state.draft.plane;
++                const included=state.draft.definition.floors.some(f=>f.plane===z&&f.rows.some(([row,a,b])=>row===y&&x>=a&&x<=b));
++                extra.push({option:included?"Exclude housing tile":"Include housing tile",onClick:()=>run(`draft-tile ${x} ${y} ${z} ${included?"exclude":"include"}`)});
++            }
++            extra.push({option:"Review building",onClick:()=>run("review")});
++        }
++        if (hidden.size) entries = entries.filter(entry => !hidden.has(entry));
++        const door=entries.find(entry=>entry.option.toLowerCase()==="open"&&entry.mapX!==undefined&&entry.mapY!==undefined&&state.properties.some(p=>p.doors.some(d=>d.at[0]===ClientState.baseX+entry.mapX!&&d.at[1]===ClientState.baseY+entry.mapY!&&d.at[2]===plane)));
++        if(door)return [{...door,forceLeftClick:true},...extra,...entries.filter(entry=>entry!==door)];
++        if (!extra.length) return entries;
++        const primary=entries.find(entry=>entry.targetType===MenuTargetType.LOC&&entry.option.toLowerCase()!=="examine");
++        if(primary)return [{...primary,forceLeftClick:true},...extra,...entries.filter(entry=>entry!==primary)];
++        const walk=entries.find(entry=>entry.option.toLowerCase()==="walk here");
++        return extra.length&&walk?[{...walk,forceLeftClick:true},...extra,...entries.filter(entry=>entry!==walk)]:extra.length?[...entries,...extra]:entries;
++    }
++
++}
+diff --git a/client/game/plugins/ghosthousing/GhostHousingState.ts b/client/game/plugins/ghosthousing/GhostHousingState.ts
+new file mode 100644
+index 0000000..e1b3d11
+--- /dev/null
++++ b/client/game/plugins/ghosthousing/GhostHousingState.ts
+@@ -0,0 +1,52 @@
++import { registerContentDataset } from "../../../common/gamemode/GamemodeContentStore";
++import { clearRenderActorOverrides, setRenderActorOverrides } from "../../../render/loc/RenderActorOverrides";
++
++export type HousingDoor = { at: number[]; inside: number[]; outside: number[] };
++export type HousingProperty = { id: string; name: string; price: number; owner: string | null; view: boolean; viewerInside?: boolean; sign: number[]; doors: HousingDoor[] };
++export type HousingLoc = {id:number;dx:number;dy:number;type:number;face:number;shownId?:number|null};
++export type HousingFurniture = {
++    id:string; name:string; x:number; y:number; plane:number; rotation:number; angle?:number;
++    offset?:[number,number]; solid?:string[]; baseLocs?:HousingLoc[]; locs:HousingLoc[];
++};
++type FurnitureOccupant = {index:number;at:[number,number,number];offset?:[number,number,number?]};
++type FurnitureActor = FurnitureOccupant & {typeId:number;locId:number;shape:number};
++export type HousingFloor = {plane:number;level?:number;label?:string;offset?:number[];rows:number[][];balconies?:number[][]};
++export type HousingValuation = {
++    tiles:number;
++    base:number;
++    percent:number;
++    uncapped:number;
++    modifiers:{percent:number;name:string;customIndex?:number}[];
++};
++export type HousingDraft = {stage:"review"|"plaque";plane:number;floorIndex?:number;ownerName?:string;forSale?:boolean;viewer?:boolean;readOnly?:boolean;propertyId?:string;shell?:number[][];placed?:boolean;definition:{id?:string;name?:string;price?:number;doors?:HousingDoor[];valuation?:HousingValuation;sign:number[];signFace?:number;signYaw?:number;signOffset?:[number,number];floors:HousingFloor[]}};
++export type HousingState = { properties: HousingProperty[]; inside: string | null; canAuthor: boolean; canDecorate: boolean;
++    building?:boolean; actors?:FurnitureActor[]; furnitureUsers?:FurnitureOccupant[]; placement?:{floors:HousingFloor[];protected:string[]}|null;
++    creative?:boolean;signId?:number;draft?:HousingDraft|null;preview?:HousingDraft|null;
++    selected: { key: string; name: string; token?:string;origin?:number[];rotation: number;angle?:number;locs?:HousingFurniture["locs"] } | null; furniture: HousingFurniture[] };
++const empty = (): HousingState => ({properties:[],inside:null,canAuthor:false,canDecorate:false,selected:null,furniture:[]});
++let state = empty();
++let revision = 0;
++export function getHousingRevision(): number { return revision; }
++export function getHousingState(): HousingState { return state; }
++export function setHousingState(value: unknown): void {
++    if (!value || typeof value !== "object" || !Array.isArray((value as HousingState).properties)) return;
++    state = value as HousingState;
++    setRenderActorOverrides(
++        (state.actors ?? []).map(({ locId, shape, ...actor }) => ({
++            ...actor,
++            replacedLoc: { id: locId, shape },
++        })),
++        state.furnitureUsers ?? [],
++    );
++    revision++;
++}
++export function resetHousingState(): void {
++    state = empty();
++    clearRenderActorOverrides();
++    revision++;
++}
++
++registerContentDataset("ghostHousing", {
++    load: ([row]) => setHousingState(row),
++    clear: resetHousingState,
++});
+diff --git a/client/game/plugins/ghosthousing/HousingPlacement.ts b/client/game/plugins/ghosthousing/HousingPlacement.ts
+new file mode 100644
+index 0000000..415f7f2
+--- /dev/null
++++ b/client/game/plugins/ghosthousing/HousingPlacement.ts
+@@ -0,0 +1,305 @@
++import type {OsrsClient} from "../../OsrsClient";
++import {getHousingState, getHousingRevision, type HousingFloor, type HousingFurniture, type HousingState} from "./GhostHousingState";
++import {ScatterPlacementPreviewOverlay, type LocPlacementPreview} from "../editmode/LocPlacementPreviewOverlay";
++import {ZoneGroundOverlay} from "../editmode/ZoneGroundOverlay";
++import {sendChat} from "../../../network/serverConnection/outgoing/inventoryChat";
++import {ClientState} from "../../ClientState";
++import {locModelParts} from "../../../render/render/interact/highlight2";
++import {wallDecorationNudge} from "../../../rs/scene/WallDecorationOffset";
++import {BuildingPreview} from "./BuildingPreview";
++import {coveredTiles, normalizeAngle, placementAngle, transformParts} from "./Transform.GhostHousing.js";
++import type {WidgetActionEvent} from "../../widgets/widgetActionPayload";
++
++export type Placement = {kind?:"furniture"|"plaque";id?:string;key?:string;name:string;x:number;y:number;plane:number;rotation:number;angle?:number;offset?:[number,number];locs:HousingFurniture["locs"]};
++const FINE_UNITS_PER_TILE = 128;
++const FINE_STEP = 16;
++
++export function fineOffset(value: number): number {
++    return Math.min(64, Math.max(-64, Math.round(value / FINE_STEP) * FINE_STEP));
++}
++
++type PlacementPart = ReturnType<typeof transformParts>[number] & {
++    loc: HousingFurniture["locs"][number]; x:number; y:number; solid:boolean;
++};
++
++function placementParts(p: Placement, loader: OsrsClient["locTypeLoader"]): PlacementPart[] {
++    const source = p.locs.map(loc => {
++        const type = loader.load(loc.id);
++        let [width, height] = [9,10,11,22].includes(loc.type) ? [type.sizeX ?? 1, type.sizeY ?? 1] : [1, 1];
++        if (loc.face & 1) [width, height] = [height, width];
++        return {...loc,width,height,solid:type.clipType>0};
++    });
++    const transforms=transformParts(source,placementAngle(p.angle,p.rotation));
++    return transforms.map((part,i)=>({...part,loc:p.locs[i],x:p.x+part.dx,y:p.y+part.dy,solid:source[i].solid}));
++}
++
++function placementIssue(p: Placement, parts: PlacementPart[], state: HousingState, plane: number, occupied: Set<string>): string | undefined {
++    if (p.kind === "plaque") {
++        const nearby = state.draft?.definition.doors?.some(door =>
++            door.at[2] === p.plane && Math.max(Math.abs(door.at[0]-p.x), Math.abs(door.at[1]-p.y)) <= 64);
++        return nearby ? undefined : "Keep the plaque near this building.";
++    }
++    if (!state.placement || p.plane !== plane) return "Choose a tile on your current floor.";
++    const contains=(f:HousingFloor,x:number,y:number)=>
++        f.rows.some(([row,a,b])=>row===y&&x>=a&&x<=b);
++    const floor = state.placement.floors.find(f=>f.plane===p.plane&&contains(f,p.x,p.y));
++    if(!floor) return "Keep the whole piece inside this floor.";
++    const protectedTiles = new Set(state.placement.protected);
++    const others = state.furniture.filter(f => f.id !== p.id);
++    const solid = new Set(others.flatMap(f => f.solid ?? []));
++    const slots = new Set(others.flatMap(f => f.locs.map(l => `${f.x+l.dx},${f.y+l.dy},${f.plane},${l.type}`)));
++    if (others.length >= 150 || others.reduce((count, f) => count + f.locs.length, parts.length) > 384) return "Furniture limit reached.";
++    for (const part of parts) {
++        if (slots.has(`${part.x},${part.y},${p.plane},${part.loc.type}`)) return "Furniture is already there.";
++        if(!contains(floor,part.x,part.y)) return "Keep the whole piece inside this floor.";
++        for (const [dx,dy] of coveredTiles(part)) {
++            const x=p.x+dx,y=p.y+dy,tile=`${x},${y},${p.plane}`;
++            if (!contains(floor,x,y)) return "Keep the whole piece inside this floor.";
++            if (protectedTiles.has(tile)) return "Keep doors, stairs and ladders clear.";
++            if (part.solid && solid.has(tile)) return "Furniture is already there.";
++            if (occupied.has(tile)) return "Someone is standing there.";
++        }
++    }
++}
++
++type Axes = {x:[number,number];y:[number,number]};
++function dragInTiles(dx: number, dy: number, axes: Axes): [number,number] | undefined {
++    const determinant = axes.x[0]*axes.y[1]-axes.x[1]*axes.y[0];
++    if (Math.abs(determinant) < 1) return;
++    return [(dx*axes.y[1]-dy*axes.y[0])/determinant, (dy*axes.x[0]-dx*axes.x[1])/determinant];
++}
++
++export function rotationDragAngle(x:number, y:number, origin:[number,number], axes:Axes): number {
++    const [east, north] = dragInTiles(x-origin[0], y-origin[1], axes) ?? [x-origin[0], origin[1]-y];
++    return Math.atan2(north, east);
++}
++
++type Rect={x:number;y:number;width:number;height:number};
++export function placementPanelPosition(obstacle:Rect,viewport:Rect,width:number,height:number):[number,number] {
++    const gap=18,right=obstacle.x+obstacle.width,bottom=obstacle.y+obstacle.height;
++    const options=[[right+gap,obstacle.y],[obstacle.x-width-gap,obstacle.y],[obstacle.x,obstacle.y-height-gap],[obstacle.x,bottom+gap],
++        [viewport.x+12,viewport.y+12],[viewport.x+viewport.width-width-12,viewport.y+12],[viewport.x+viewport.width-width-12,viewport.y+viewport.height-height-12]];
++    for(const [x,y]of options)if(x>=viewport.x&&y>=viewport.y&&x+width<=viewport.x+viewport.width&&y+height<=viewport.y+viewport.height&&
++        (x+width+gap<=obstacle.x||x>=right+gap||y+height+gap<=obstacle.y||y>=bottom+gap))return [x,y];
++    // The side-panel area is outside the visible scene, even when a large model fills it.
++    return [viewport.x+viewport.width-width-8,viewport.y+180];
++}
++/** Tile-snapped world axes and stepped rotation. The server rechecks every committed transform. */
++export class HousingPlacement {
++    private placement?:Placement;
++    private mode:"move"|"rotate"="move";
++    private fine=false;
++    private modeButton?:HTMLButtonElement;
++    private fineButton?:HTMLButtonElement;
++    private root?:HTMLDivElement;
++    private svg?:SVGSVGElement;
++    private label?:HTMLSpanElement;
++    private panel?:HTMLDivElement;
++    private confirmButton?:HTMLButtonElement;
++    private catalogueButton?:HTMLButtonElement;
++    private hint?:HTMLDivElement;
++    private invalid?:string;
++    private selectedToken?:string;
++    private plaqueKey?:string;
++    private revision=-1;
++    private draftSignature="";
++    private pending=false;
++    private focusRequested=false;
++    private cameraRestore?:{follow:boolean;position:number[];focus:number[]};
++    private readonly keyHandler=(event:KeyboardEvent)=>{if(event.key==="Escape"&&this.placement){event.preventDefault();event.stopPropagation();this.cancel();}};
++    private renderer?:any;
++    private preview?:{setPreviews(client:any,renderer:any,rows:readonly LocPlacementPreview[]):void};
++    private ground?:{setRects(rows:any[]):void};
++    private geometryKey="";
++    private previews:LocPlacementPreview[]=[];
++    private retryFrame=0;
++    private active=true;
++    private canvas?:HTMLCanvasElement;
++    private origin?:[number,number];
++    private axes?:Axes;
++    private drag?:{axis:string;x:number;y:number;start:Placement;angle?:number;turn?:number};
++    private readonly buildingPreview:BuildingPreview;
++    handleWidgetAction(event:WidgetActionEvent){return this.buildingPreview.handleWidgetAction(event);}
++    constructor(private readonly client:OsrsClient){this.buildingPreview=new BuildingPreview(client);}
++    select(value:Placement){this.pending=false;this.invalid=undefined;this.placement={...value};this.focusRequested=value.kind==="plaque";this.mode="move";this.geometryKey="";this.mount();this.updateControls();}
++    clear(){if(typeof window!=="undefined")window.removeEventListener("keydown",this.keyHandler,true);this.placement=undefined;this.drag=undefined;this.root?.remove();this.root=undefined;this.geometryKey="";this.previews=[];this.preview?.setPreviews(this.client,this.renderer,[]);
++        const restore=this.cameraRestore;if(restore){this.client.followPlayerCamera=restore.follow;this.client.camera.setFocalPoint(restore.focus[0],restore.focus[1],restore.focus[2]);this.client.camera.snapToPosition(restore.position[0],restore.position[1],restore.position[2]);this.cameraRestore=undefined;}}
++    private send(command:string){sendChat(`::housing ${command}`);}
++    private cancel(){const plaque=this.placement?.kind==="plaque";this.clear();this.send(plaque?"draft-cancel":"stop");}
++    private commit(){const p=this.placement;if(!p||this.pending||this.invalid)return;this.pending=true;
++        const transform=`${(p.offset??[0,0]).join(" ")} ${placementAngle(p.angle,p.rotation)}`;
++        if(p.kind==="plaque")this.send(`plaque ${p.x} ${p.y} ${p.plane} ${p.rotation} ${transform}`);
++        else if(p.id)this.send(`transform ${p.id} ${p.x} ${p.y} ${p.plane} ${p.rotation} ${transform}`);
++        else this.send(`place-at ${p.key} ${p.x} ${p.y} ${p.plane} ${p.rotation} ${transform}`);
++        setTimeout(()=>{this.pending=false;},1200);
++    }
++    private mount(){if(this.root||typeof document==="undefined")return;
++        const root=this.root=document.createElement("div");root.dataset.ghostHousing="placement";
++        Object.assign(root.style,{position:"fixed",zIndex:"25",pointerEvents:"none",font:"16px 'OSRS Small', serif",color:"#ffcf70"});
++        const svg=this.svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("width","190");svg.setAttribute("height","190");svg.setAttribute("viewBox","-95 -95 190 190");Object.assign(svg.style,{position:"absolute",left:"-95px",top:"-95px",overflow:"visible"});root.append(svg);
++        const panel=this.panel=document.createElement("div");Object.assign(panel.style,{position:"absolute",width:"192px",padding:"8px",background:"#332d23",border:"2px ridge #a28a5e",boxShadow:"0 2px 5px #0009",pointerEvents:"auto"});
++        this.label=document.createElement("span");panel.append(this.label,document.createElement("br"));
++        const button=(label:string,run:()=>void)=>{const b=document.createElement("button");b.textContent=label;Object.assign(b.style,{font:"inherit",color:"#ffcf70",background:"#51493c",border:"1px outset #9b8967",margin:"3px 2px 0 0",cursor:"pointer"});b.addEventListener("pointerdown",event=>{event.preventDefault();event.stopPropagation();});b.onclick=event=>{event.stopPropagation();run();};panel.append(b);return b;};
++        this.modeButton=button("Rotate",()=>{
++            this.mode=this.mode==="rotate"?"move":"rotate";
++            this.updateControls();
++        });
++        this.fineButton=button("Fine",()=>{
++            this.fine=!this.fine;
++            this.updateControls();
++        });
++        this.confirmButton=button("Build",()=>this.commit());
++        button("Cancel",()=>this.cancel());
++        this.catalogueButton=button("Catalogue",()=>{this.clear();this.send("furniture");});
++        button("Focus",()=>{this.focusRequested=true;});
++        this.hint=document.createElement("div");panel.append(this.hint);
++        root.append(panel);document.body.append(root);window.addEventListener("keydown",this.keyHandler,true);
++        svg.addEventListener("pointerdown",event=>{const axis=(event.target as Element).getAttribute("data-axis");if(!axis||!this.placement)return;event.preventDefault();event.stopPropagation();svg.setPointerCapture(event.pointerId);this.drag={axis,x:event.clientX,y:event.clientY,start:{...this.placement}};});
++        svg.addEventListener("pointermove",event=>this.move(event));
++        svg.addEventListener("pointerup",event=>{this.drag=undefined;try{svg.releasePointerCapture(event.pointerId);}catch{}});
++        svg.addEventListener("pointercancel",()=>this.drag=undefined);
++    }
++    private updateControls() {
++        if(this.modeButton)this.modeButton.textContent=this.mode==="rotate"?"Move":"Rotate";
++        if(this.fineButton) {
++            this.fineButton.setAttribute("aria-pressed",String(this.fine));
++            this.fineButton.style.background=this.fine?"#756142":"#51493c";
++        }
++    }
++    private move(event:PointerEvent){const drag=this.drag,p=this.placement,axes=this.axes;if(!drag||!p||!axes)return;event.preventDefault();event.stopPropagation();
++        const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
++        if (this.mode === "rotate" && this.origin) {
++            const angle = rotationDragAngle(event.clientX, event.clientY, this.origin, axes);
++            const previous = drag.angle ?? rotationDragAngle(drag.x, drag.y, this.origin, axes);
++            const difference = angle - previous;
++            drag.turn = (drag.turn ?? 0) + Math.atan2(Math.sin(difference), Math.cos(difference));
++            drag.angle = angle;
++            const step=this.fine?5:45;
++            const start=placementAngle(drag.start.angle,drag.start.rotation);
++            const snaps=Math.round(-drag.turn*180/Math.PI/step);
++            p.angle=normalizeAngle(snaps===0?start:(Math.round(start/step)+snaps)*step);
++            p.rotation=Math.round(p.angle/90)&3;
++            return;
++        }
++        let tiles = dragInTiles(dx, dy, axes);
++        if (drag.axis === "x" || drag.axis === "y") {
++            const axis=axes[drag.axis], length=axis[0]*axis[0]+axis[1]*axis[1];
++            const distance=(dx*axis[0]+dy*axis[1])/Math.max(1,length);
++            tiles = drag.axis === "x" ? [distance, 0] : [0, distance];
++        }
++        if (!tiles) return;
++        if (this.fine) {
++            p.offset = [
++                fineOffset((drag.start.offset?.[0] ?? 0) + tiles[0]*FINE_UNITS_PER_TILE),
++                fineOffset((drag.start.offset?.[1] ?? 0) + tiles[1]*FINE_UNITS_PER_TILE),
++            ];
++        } else {
++            p.x = drag.start.x + Math.round(tiles[0]);
++            p.y = drag.start.y + Math.round(tiles[1]);
++        }
++    }
++
++    private ensureLayers(renderer:any){if(renderer===this.renderer)return;this.preview?.setPreviews(this.client,this.renderer,[]);this.ground?.setRects([]);this.renderer=renderer;this.geometryKey="";
++        if(renderer.getPlayerRawPlane&&renderer.getRoofPlaneLimit){
++            const plane=renderer.getPlayerRawPlane.bind(renderer),roof=renderer.getRoofPlaneLimit.bind(renderer);
++            const worldFloor=()=>{const draft=getHousingState().draft;return this.active&&draft&&(draft.stage==="plaque"||draft.viewer===false)?draft.plane:undefined;};
++            renderer.getPlayerRawPlane=()=>worldFloor()??plane();
++            renderer.getRoofPlaneLimit=()=>worldFloor()??roof();
++        }
++        if(renderer.editorOverlays){this.preview={setPreviews:renderer.editorOverlays.setConstructionPreviews.bind(renderer.editorOverlays)};this.ground=renderer.editorOverlays.zones;}
++        else if(renderer.overlayManager&&renderer.app&&renderer.sceneUniformBuffer){
++            const preview=Object.assign(new ScatterPlacementPreviewOverlay(),{sceneEssential:true});preview.init({app:renderer.app,sceneUniforms:renderer.sceneUniformBuffer});renderer.overlayManager.add(preview);this.preview=preview;
++            const ground=Object.assign(new ZoneGroundOverlay(),{sceneEssential:true});ground.init({app:renderer.app,sceneUniforms:renderer.sceneUniformBuffer});renderer.overlayManager.add(ground);this.ground=ground;
++        }
++    }
++    frame(canvas:HTMLCanvasElement){this.active=true;const state=getHousingState(),renderer:any=this.client.renderer;if(!renderer)return;this.canvas=canvas;this.ensureLayers(renderer);
++        const draft=state.draft,selected=state.selected;
++        if(selected&&state.canDecorate&&selected.origin&&selected.token!==this.selectedToken){this.selectedToken=selected.token;this.select({kind:"furniture",key:selected.key,name:selected.name,x:selected.origin[0],y:selected.origin[1],plane:selected.origin[2],rotation:selected.rotation,angle:selected.angle,locs:selected.locs??[]});}
++        if(!selected)this.selectedToken=undefined;
++        if(draft?.stage==="plaque"){
++            const key=draft.definition.id??draft.definition.name??"draft";
++            if(this.plaqueKey!==key){this.plaqueKey=key;this.select({kind:"plaque",name:"Property plaque",x:draft.definition.sign[0],y:draft.definition.sign[1],plane:draft.plane,rotation:draft.definition.signFace??0,angle:normalizeAngle((draft.definition.signFace??0)*90+(draft.definition.signYaw??0)),offset:draft.definition.signOffset,locs:[{id:state.signId??0,dx:0,dy:0,type:5,face:0}]});}
++        }else this.plaqueKey=undefined;
++        if(this.placement){const p=this.placement;
++            if(p.kind==="plaque"?draft?.stage!=="plaque":!state.building||state.inside===null||!!p.key&&!selected)this.clear();
++            else if(p.id&&this.pending&&state.furniture.some(f=>f.id===p.id&&f.x===p.x&&f.y===p.y&&placementAngle(f.angle,f.rotation)===placementAngle(p.angle,p.rotation)&&(f.offset?.[0]??0)===(p.offset?.[0]??0)&&(f.offset?.[1]??0)===(p.offset?.[1]??0)))this.clear();
++        }
++        const p=this.placement;
++        this.buildingPreview.frame(state.preview??draft,canvas);
++        if(this.revision!==getHousingRevision()){this.revision=getHousingRevision();this.draftSignature=JSON.stringify(draft);}
++        const parts = p ? placementParts(p, this.client.locTypeLoader) : [];
++        const occupied = new Set<string>();
++        const players = this.client.playerEcs;
++        if (p && p.kind !== "plaque" && players) {
++            for (let i=0; i<players.size(); i++) {
++                if (players.getServerIdForIndex(i) === undefined || players.getLevel(i) !== p.plane) continue;
++                occupied.add(`${players.getTargetX(i)>>7},${players.getTargetY(i)>>7},${p.plane}`);
++            }
++        }
++        this.invalid = p ? placementIssue(p, parts, state, ClientState.plane, occupied) : undefined;
++        const signature=JSON.stringify(p)+this.draftSignature+(this.invalid??"");
++        if(signature!==this.geometryKey){
++            this.geometryKey=signature;
++            const previews:LocPlacementPreview[]=[];
++            for (const part of parts) {
++                const {loc,x,y,face:rotation,yaw} = part;
++                let shiftX=(p?.offset?.[0]??0)+part.shiftX, shiftY=(p?.offset?.[1]??0)+part.shiftY;
++                if (loc.type === 5) {
++                    const wall = this.client.sceneGeometry?.locsAtTile(x,y,p!.plane).find(candidate=>candidate.shape<=3);
++                    const decor = locModelParts(loc.type, rotation, () => wall ? this.client.locTypeLoader.load(wall.id).decorDisplacement : undefined)[0];
++                    const nudge = wallDecorationNudge(loc.type,rotation);
++                    shiftX += decor.dx+nudge.x;
++                    shiftY += decor.dz+nudge.y;
++                }
++                previews.push({locId:loc.id,x:x+shiftX/FINE_UNITS_PER_TILE,y:y+shiftY/FINE_UNITS_PER_TILE,
++                    plane:p!.plane,shape:loc.type,rotation,yaw,tint:this.invalid?0xff625d:0x55bbff,opacity:.55});
++            }
++            this.previews=previews;this.preview?.setPreviews(this.client,renderer,previews);
++            this.ground?.setRects(draft&&(draft.stage==="plaque"||draft.viewer===false)?draft.definition.floors.filter((f,i)=>i===(draft.floorIndex??draft.plane)).flatMap(f=>f.rows.map(([y,x1,x2])=>({minX:x1,maxX:x2,minY:y,maxY:y,plane:f.plane,colorRgb:0xd3b251,alpha:0.45}))):[]);
++        }
++        if(this.previews.length&&++this.retryFrame%15===0)this.preview?.setPreviews(this.client,renderer,this.previews);
++        if(!p||!this.root)return;
++        const scene=this.client.sceneGeometry;if(!scene)return;const height=scene.tileHeight(p.x+.5,p.y+.5,p.plane);
++        if(this.focusRequested&&Number.isFinite(height)){
++            this.focusRequested=false;const camera=this.client.camera;
++            this.cameraRestore??={follow:this.client.followPlayerCamera,position:Array.from(camera.pos),focus:Array.from(camera.focalPoint)};
++            this.client.followPlayerCamera=false;camera.moveFocalPoint(p.x+.5,height-.5,p.y+.5);
++        }
++        const screen=(x:number,y:number)=>scene.worldToScreen(x,height-.5,y);
++        const modelX = p.x + .5 + (p.offset?.[0] ?? 0) / FINE_UNITS_PER_TILE;
++        const modelY = p.y + .5 + (p.offset?.[1] ?? 0) / FINE_UNITS_PER_TILE;
++        const centre=screen(modelX,modelY),x=screen(modelX+1,modelY),y=screen(modelX,modelY+1);
++        if(!centre||!x||!y){this.root.style.display="none";return;}this.root.style.display="block";
++        const rect=canvas.getBoundingClientRect(),sx=rect.width/canvas.width,sy=rect.height/canvas.height;
++        this.origin=[rect.left+centre[0]*sx,rect.top+centre[1]*sy];this.axes={x:[(x[0]-centre[0])*sx,(x[1]-centre[1])*sy],y:[(y[0]-centre[0])*sx,(y[1]-centre[1])*sy]};
++        this.root.style.left=`${this.origin[0]}px`;this.root.style.top=`${this.origin[1]}px`;
++        this.label!.textContent=`${p.name} (${placementAngle(p.angle,p.rotation)}°)`;
++        this.confirmButton!.textContent=this.pending?"Working...":p.kind==="plaque"?"Create home":p.id?"Save":"Build";
++        this.confirmButton!.disabled=this.pending || !!this.invalid;
++        this.catalogueButton!.hidden=p.kind==="plaque";
++        const fineHelp = this.fine && this.mode==="move" ? "Fine mode visual only: Object true tile unchanged" : "";
++        this.hint!.textContent=[this.invalid, fineHelp].filter(Boolean).join(" ");
++        this.hint!.style.color=this.invalid?"#ff968c":"#e5c987";
++        const projected:[number,number][]=[this.origin];
++        for(const loc of this.previews){const def=this.client.locTypeLoader.load(loc.locId);const w=(loc.rotation&1?def.sizeY:def.sizeX)??1,h=(loc.rotation&1?def.sizeX:def.sizeY)??1;
++            for(const x of [loc.x,loc.x+w])for(const y of [loc.y,loc.y+h])for(const rise of [0,3]){const q=scene.worldToScreen(x,height-rise,y);if(q)projected.push([rect.left+q[0]*sx,rect.top+q[1]*sy]);}}
++        const xs=projected.map(q=>q[0]),ys=projected.map(q=>q[1]),left=Math.min(this.origin[0]-95,...xs)-8,top=Math.min(this.origin[1]-95,...ys)-8;
++        const obstacle={x:left,y:top,width:Math.max(this.origin[0]+95,...xs)-left+8,height:Math.max(this.origin[1]+95,...ys)-top+8};
++        const panelBounds=this.panel!.getBoundingClientRect();
++        const [px,py]=placementPanelPosition(obstacle,{x:rect.left+8,y:rect.top+8,width:rect.width-16,height:rect.height-16},panelBounds.width,panelBounds.height);
++        this.panel!.style.left=`${px-this.origin[0]}px`;this.panel!.style.top=`${py-this.origin[1]}px`;
++        const line=(axis:string,colour:string,v:[number,number])=>{const length=Math.hypot(...v)||1,dx=v[0]/length*70,dy=v[1]/length*70;return `<g data-axis="${axis}" style="pointer-events:stroke;cursor:grab"><path data-axis="${axis}" d="M 0 0 L ${dx} ${dy}" stroke="#17130f" stroke-width="8"/><path data-axis="${axis}" d="M 0 0 L ${dx} ${dy}" stroke="${colour}" stroke-width="4"/><circle data-axis="${axis}" cx="${dx}" cy="${dy}" r="6" fill="${colour}" stroke="#17130f"/></g>`;};
++        let anchorPost = "";
++        if (this.fine) {
++            const anchorX=p.x+.5, anchorY=p.y+.5;
++            const bottom=scene.worldToScreen(anchorX,height,anchorY), top=scene.worldToScreen(anchorX,height-.85,anchorY);
++            if (top&&bottom) {
++                const ax=(top[0]-centre[0])*sx, ay=(top[1]-centre[1])*sy;
++                const bx=(bottom[0]-centre[0])*sx, by=(bottom[1]-centre[1])*sy;
++                anchorPost=`<path d="M ${bx} ${by} L ${ax} ${ay}" stroke="#16120e" stroke-width="7"/><path d="M ${bx} ${by} L ${ax} ${ay}" stroke="#f6d886" stroke-width="3"/><circle cx="${ax}" cy="${ay}" r="5" fill="#f6d886" stroke="#16120e"/>`;
++            }
++        }
++        this.svg!.innerHTML=anchorPost+(this.mode!=="rotate"?`${line("x","#d87b65",this.axes.x)}${line("y","#7da776",this.axes.y)}<circle data-axis="xy" r="10" fill="#dbbe73" stroke="#17130f" style="pointer-events:all;cursor:move"/>`:`<ellipse data-axis="rotate" rx="67" ry="36" fill="none" stroke="#d8b45d" stroke-width="7" style="pointer-events:stroke;cursor:ew-resize"/><text x="-25" y="5" fill="#ffcf70" font-size="13">${this.fine?5:45}° snap</text>`);
++    }
++    dispose(){this.active=false;this.selectedToken=undefined;this.plaqueKey=undefined;this.clear();this.buildingPreview.dispose();this.ground?.setRects([]);}
++}
+diff --git a/client/game/plugins/ghosthousing/PreviewGeometry.ts b/client/game/plugins/ghosthousing/PreviewGeometry.ts
+new file mode 100644
+index 0000000..6a19612
+--- /dev/null
++++ b/client/game/plugins/ghosthousing/PreviewGeometry.ts
+@@ -0,0 +1,64 @@
++import type {OsrsClient} from "../../OsrsClient";
++import {ByteBuffer} from "../../../rs/io/ByteBuffer";
++import {generateHeight} from "../../../rs/util/HeightCalc";
++import {LocModelLoader} from "../../../rs/config/loctype/LocModelLoader";
++import {locModelParts} from "../../../render/render/interact/highlight2";
++import type {HousingDraft} from "./GhostHousingState";
++
++type Point=readonly [number,number,number];
++/** Cache-backed geometry also works for a cellar whose map is not in the live scene. */
++export class PreviewGeometry {
++    private readonly terrain=new Map<number,Int32Array>();
++    private missingRegions=new Set<number>();
++    private readonly maps;
++    private readonly models:LocModelLoader;
++    loading=0;
++    constructor(private readonly client:OsrsClient){
++        this.maps=client.loaderFactory.getMapFileLoader();
++        this.models=new LocModelLoader(client.locTypeLoader,client.modelLoader,client.textureLoader,client.seqTypeLoader,client.seqFrameLoader,client.skeletalSeqLoader);
++    }
++    begin(){this.loading=0;this.missingRegions.clear();}
++    private region(x:number,y:number,revision:number){
++        const id=((x>>6)<<8)|(y>>6),cached=this.terrain.get(id);if(cached)return cached;
++        if(this.missingRegions.has(id))return;
++        const data=this.maps.getTerrainData(x>>6,y>>6);
++        if(!data){this.missingRegions.add(id);this.loading++;return;}
++        const heights=new Int32Array(4*4096),buffer=new ByteBuffer(data),modern=revision>=209;
++        for(let z=0;z<4;z++)for(let a=0;a<64;a++)for(let b=0;b<64;b++){
++            const index=(z<<12)|(a<<6)|b;
++            for(;;){
++                const opcode=modern?buffer.readUnsignedShort():buffer.readUnsignedByte();
++                if(opcode===0){heights[index]=z?heights[index-4096]-240:-generateHeight((x>>6)*64+a+932731,(y>>6)*64+b+556238)*8;break;}
++                if(opcode===1){let h=buffer.readUnsignedByte();if(h===1)h=0;heights[index]=(z?heights[index-4096]:0)-h*8;break;}
++                if(opcode<=49){if(modern)buffer.readUnsignedShort();else buffer.readUnsignedByte();}
++            }
++        }
++        this.terrain.set(id,heights);return heights;
++    }
++    height(x:number,y:number,z:number,revision:number):number {
++        const a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b;
++        const sample=(u:number,v:number)=>this.region(u,v,revision)?.[(z<<12)|((u&63)<<6)|(v&63)]??0;
++        const sw=sample(a,b),se=sample(a+1,b),nw=sample(a,b+1),ne=sample(a+1,b+1);
++        return (sw*(1-fx)*(1-fy)+se*fx*(1-fy)+nw*(1-fx)*fy+ne*fx*fy)/128;
++    }
++    points(row:number[],shell:number[][],revision:number):Point[][] {
++        const [id,x,y,z,shape,rotation]=row;
++        const original=this.client.locTypeLoader.load(id),type=original.transforms?original.transform(this.client.varManager,this.client.locTypeLoader)??original:original;
++        let w=type.sizeX??1,h=type.sizeY??1;if(rotation&1)[w,h]=[h,w];
++        const wall=shell.find(([,a,b,p,shape])=>a===x&&b===y&&p===z&&shape<=3);
++        const parts=locModelParts(shape,rotation,()=>wall?this.client.locTypeLoader.load(wall[0]).decorDisplacement:undefined);
++        const result:Point[][]=[];
++        for(const part of parts){
++            const misses=this.client.modelLoader.missCount??0,model=this.models.getModel(type,part.modelType,part.modelRotation);
++            if(!model){if((this.client.modelLoader.missCount??0)>misses)this.loading++;continue;}
++            const baseX=x+w*.5+part.dx/128,baseZ=y+h*.5+part.dz/128,baseY=this.height(x+w*.5,y+h*.5,z,revision),points:Point[]=[];
++            for(let f=0;f<model.faceCount;f++){
++                if(model.faceAlphas&&(model.faceAlphas[f]&255)===255)continue;
++                for(const index of [model.indices1[f],model.indices2[f],model.indices3[f]])points.push([baseX+model.verticesX[index]/128,baseY+model.verticesY[index]/128,baseZ+model.verticesZ[index]/128]);
++            }
++            if(points.length)result.push(points);
++        }
++        return result;
++    }
++    revision(draft:HousingDraft){return this.client.locTypeLoader.load(draft.shell![0][0]).cacheInfo.revision;}
++}
+diff --git a/client/runelite/client/plugins/index.ts b/client/runelite/client/plugins/index.ts
+index 5d9f50f..36a3984 100644
+--- a/client/runelite/client/plugins/index.ts
++++ b/client/runelite/client/plugins/index.ts
+@@ -1,5 +1,6 @@
+ import { PingGrapherPlugin } from "../../../game/plugins/pinggrapher/PingGrapherPlugin";
+ import { DistantWorldPlugin } from "../../../game/plugins/distantworld/DistantWorldPlugin";
++import { GhostHousingPlugin } from "../../../game/plugins/ghosthousing/GhostHousingPlugin";
+ import { CharactersPlugin } from "../../../game/plugins/characters/CharactersPlugin";
+ import { AnimationSmoothingConfig } from "../../../game/plugins/animationsmoothing/AnimationSmoothingConfig";
+ import { BugReportPlugin } from "../../../game/plugins/bugreport/BugReportPlugin";
+@@ -146,6 +147,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
+     GpuPlugin,
+     PerformancePlugin,
+     DistantWorldPlugin,
++    GhostHousingPlugin,
+     ShaderFxPlugin,
+     CameraPlugin,
+     IsometricCameraPlugin,

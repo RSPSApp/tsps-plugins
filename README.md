@@ -37,3 +37,5 @@ python3 scripts/package-plugin.py <plugin-id>
 ```
 
 The bundler retains the TSPS license notice, checks the entry size and rejects dependencies on private TSPS engine source. Client changes still require a compatible client build.
+
+For source kept in the Hub repository, add `--local-source` and give the entry path relative to `plugins/<id>/`. The package directory supplies the license and source files, and TSPS supplies esbuild.
