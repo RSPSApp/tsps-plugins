@@ -1,0 +1,101 @@
+[
+  {
+    "id": "granite-heart", "name": "Granite Heart", "families": ["melee"],
+    "weight": 26, "power": "exceptional",
+    "effects": [
+      { "stat": "crush-accuracy", "min": 5, "max": 8 },
+      { "stat": "incoming-damage-percent", "value": 3 }
+    ],
+    "mechanic": {
+      "kind": "crushing-blow", "rank": 2, "chance": 12, "percent": 6, "cap": 18, "cooldownTicks": 14,
+      "cost": { "resource": "hitpoints", "amount": 6 },
+      "summary": "Damage based on target HP",
+      "lines": ["12% chance for extra damage on regular hits against monsters.", "Adds 6% of the monster's current HP (max +18 damage).", "14-tick cooldown."],
+      "drawbacks": ["Costs 6 HP per trigger."]
+    }
+  },
+  {
+    "id": "cindersong", "name": "Cindersong", "families": ["magic"],
+    "weight": 46, "power": "greater",
+    "effects": [
+      { "stat": "magic-accuracy", "min": 6, "max": 9 },
+      { "stat": "prayer", "value": -2 }
+    ],
+    "mechanic": {
+      "kind": "burn", "rank": 2, "chance": 30, "damage": 6, "cooldownTicks": 16,
+      "summary": "Burn monsters with spells",
+      "lines": ["30% chance to burn a monster you hit with magic.", "Burn deals 6 total damage over time.", "16-tick cooldown."]
+    }
+  },
+  {
+    "id": "marshlight", "name": "Marshlight", "families": ["ranged"],
+    "weight": 50, "power": "greater",
+    "effects": [
+      { "stat": "ranged-accuracy", "min": 8, "max": 12 },
+      { "stat": "magic-defence", "min": -7, "max": -5 }
+    ],
+    "mechanic": {
+      "kind": "execution", "rank": 2, "percent": 25, "threshold": 30, "cap": 7,
+      "summary": "Hit wounded monsters harder",
+      "lines": ["+25% hit damage against monsters at 30% HP or less (up to +7)."]
+    }
+  },
+  {
+    "id": "briarward", "name": "Briarward", "families": ["armour"],
+    "weight": 58, "power": "greater",
+    "effects": [{ "stat": "all-defence", "min": 6, "max": 8 }],
+    "mechanic": {
+      "kind": "thorns", "rank": 2, "percent": 20, "cap": 3, "cooldownTicks": 8,
+      "summary": "Reflect monster damage",
+      "lines": ["Reflect 20% of damage taken (up to 3) to the monster that hit you.", "Non-boss monsters outside instances only.", "8-tick cooldown."]
+    }
+  },
+  {
+    "id": "the-tithekeeper", "name": "The Tithekeeper", "families": ["armour"],
+    "weight": 56, "power": "greater",
+    "effects": [
+      { "stat": "prayer", "min": 2, "max": 3 },
+      { "stat": "melee-defence", "min": -8, "max": -6 }
+    ],
+    "mechanic": {
+      "kind": "reap", "rank": 2, "resource": "prayer", "amount": 2, "minimumTargetHp": 45, "cooldownTicks": 18,
+      "summary": "Kills restore Prayer",
+      "lines": ["Restore 2 Prayer after killing a monster with 45+ max HP.", "18-tick cooldown."]
+    }
+  },
+  {
+    "id": "quarrybreaker", "name": "Quarrybreaker", "families": ["melee"],
+    "weight": 24, "power": "exceptional",
+    "effects": [{ "stat": "crush-accuracy", "min": 6, "max": 9 }, { "stat": "prayer", "value": -3 }],
+    "mechanic": { "kind": "sunder", "rank": 2, "chance": 12, "percent": 10, "cap": 8, "cost": { "resource": "prayer", "amount": 3 }, "cooldownTicks": 24,
+      "summary": "Lower a monster's Defence",
+      "lines": ["12% chance to lower Defence when you hit a monster.", "Lowers Defence to 10% below base (up to 8 levels).", "Non-boss monsters outside instances only.", "24-tick cooldown."],
+      "drawbacks": ["Costs 3 Prayer per successful drain."] }
+  },
+  {
+    "id": "lodestar", "name": "Lodestar", "families": ["armour"],
+    "weight": 30, "power": "greater",
+    "effects": [{ "stat": "rare-find-percent", "value": 20 }, { "stat": "prayer", "value": -3 }]
+  },
+  {
+    "id": "viperfall", "name": "Viperfall", "families": ["ranged"],
+    "weight": 45, "power": "greater",
+    "effects": [{ "stat": "ranged-accuracy", "min": 6, "max": 9 }, { "stat": "melee-damage-taken-percent", "value": 6 }],
+    "mechanic": { "kind": "poison", "rank": 2, "chance": 28, "severity": 20, "cooldownTicks": 14, "summary": "Poison monsters you hit",
+      "lines": ["28% chance to poison a monster you hit.", "Poison starts at 4 damage.", "14-tick cooldown."] }
+  },
+  {
+    "id": "frostglass", "name": "Frostglass", "families": ["magic"],
+    "weight": 35, "power": "greater",
+    "effects": [{ "stat": "magic-damage", "min": 1, "max": 2 }, { "stat": "ranged-damage-taken-percent", "value": 6 }],
+    "mechanic": { "kind": "bind", "rank": 2, "chance": 20, "ticks": 4, "cooldownTicks": 20, "summary": "Bind monsters you hit",
+      "lines": ["20% chance to bind a monster you hit for up to 4 ticks.", "Non-boss monsters outside instances only.", "20-tick cooldown."] }
+  },
+  {
+    "id": "apothecarys-seal", "name": "Varrock Apothecary's Seal", "families": ["armour"],
+    "weight": 42, "power": "standard",
+    "effects": [{ "stat": "prayer", "min": 1, "max": 2 }, { "stat": "melee-defence", "min": 2, "max": 4 }],
+    "mechanic": { "kind": "poison-resist", "rank": 2, "chance": 50, "summary": "Chance to block poison",
+      "lines": ["50% chance to block poison. Venom bypasses it."] }
+  }
+]

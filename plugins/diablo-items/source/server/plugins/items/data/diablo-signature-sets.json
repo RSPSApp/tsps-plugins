@@ -1,0 +1,127 @@
+[
+  {
+    "id": "tzhaar-crucible",
+    "name": "TzHaar Crucible",
+    "style": "melee",
+    "weight": 76,
+    "power": "exceptional",
+    "pieces": [
+      { "id": "head", "name": "Obsidian Visage", "slot": 0, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "cape", "name": "Crucible Mantle", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "neck", "name": "Furnace Sigil", "slot": 2, "effects": [{ "stat": "crush-accuracy", "value": 1 }] },
+      { "id": "weapon", "name": "Basalt Fang", "slot": 3, "effects": [{ "stat": "crush-accuracy", "value": 2 }] },
+      { "id": "body", "name": "Volcanic Cuirass", "slot": 4, "effects": [{ "stat": "melee-defence", "value": 2 }] },
+      { "id": "legs", "name": "Ember Greaves", "slot": 7, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "feet", "name": "Crucible Soles", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      { "pieces": 3, "effects": [{ "stat": "melee-defence", "value": 10 }, { "stat": "ranged-defence", "value": -4 }] },
+      { "pieces": 5, "effects": [{ "stat": "melee-accuracy", "value": 6 }, { "stat": "magic-defence", "value": -5 }] },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "melee-strength", "value": 4 },
+          { "stat": "melee-accuracy", "value": 10 }
+        ],
+        "mechanic": {
+          "id": "crucible-reprisal",
+          "summary": "Return part of a monster's hit",
+          "lines": [
+            "Store half the damage from a monster's hit for 8 ticks (max 16).",
+            "Add it to your next melee hit on that monster with this weapon.",
+            "12-tick cooldown."
+          ],
+          "storedTicks": 8,
+          "echoPercent": 50,
+          "damageCap": 16,
+          "cooldownTicks": 12
+        }
+      }
+    ]
+  },
+  {
+    "id": "fremennik-wayfinders",
+    "name": "Fremennik Wayfinders",
+    "style": "ranged",
+    "weight": 76,
+    "power": "exceptional",
+    "pieces": [
+      { "id": "head", "name": "Wayfinder's Cap", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "cape", "name": "Sealhide Cloak", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "neck", "name": "Chartstone", "slot": 2, "effects": [{ "stat": "ranged-accuracy", "value": 1 }] },
+      { "id": "weapon", "name": "Fjord Recurve", "slot": 3, "weaponType": "bow", "effects": [{ "stat": "ranged-accuracy", "value": 2 }] },
+      { "id": "body", "name": "Slate Jerkin", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Trail Chaps", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "feet", "name": "Wayfinder's Treads", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      { "pieces": 3, "effects": [{ "stat": "ranged-defence", "value": 10 }, { "stat": "magic-defence", "value": -4 }] },
+      { "pieces": 5, "effects": [{ "stat": "ranged-accuracy", "value": 6 }, { "stat": "prayer", "value": -2 }] },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "ranged-strength", "value": 4 },
+          { "stat": "ranged-accuracy", "value": 10 }
+        ],
+        "mechanic": {
+          "id": "wayfinders-shot",
+          "summary": "Reposition to fire twice",
+          "lines": [
+            "Move 2+ tiles between ranged hits on one monster within 12 ticks.",
+            "The second hit adds a follow-up for half its damage (max 14).",
+            "Non-boss monsters outside instances only.",
+            "8-tick cooldown."
+          ],
+          "drawbacks": ["Costs 15% run energy per follow-up."],
+          "distance": 2,
+          "runCost": 15,
+          "echoPercent": 50,
+          "damageCap": 14,
+          "streakWindow": 12,
+          "cooldownTicks": 8
+        }
+      }
+    ]
+  },
+  {
+    "id": "ourania-circuit",
+    "name": "Ourania Circuit",
+    "style": "magic",
+    "weight": 76,
+    "power": "exceptional",
+    "pieces": [
+      { "id": "head", "name": "Ourania Cowl", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "cape", "name": "Glyph Mantle", "slot": 1, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "neck", "name": "Runic Reservoir", "slot": 2, "effects": [{ "stat": "magic-accuracy", "value": 1 }] },
+      { "id": "weapon", "name": "Crosscurrent Rod", "slot": 3, "effects": [{ "stat": "magic-accuracy", "value": 2 }] },
+      { "id": "body", "name": "Leyline Top", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Prism Skirt", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "feet", "name": "Conduit Slippers", "slot": 10, "effects": [{ "stat": "ranged-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      { "pieces": 3, "effects": [{ "stat": "magic-defence", "value": 10 }, { "stat": "melee-defence", "value": -4 }] },
+      { "pieces": 5, "effects": [{ "stat": "magic-accuracy", "value": 6 }, { "stat": "ranged-defence", "value": -5 }] },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "magic-damage", "value": 4 },
+          { "stat": "magic-accuracy", "value": 12 }
+        ],
+        "mechanic": {
+          "id": "ourania-conversion",
+          "summary": "Swap spells for Prayer",
+          "lines": [
+            "Switch spells between hits on the same monster within 12 ticks.",
+            "Restore 1 Prayer per 5 damage dealt (max 4)."
+          ],
+          "drawbacks": ["Costs 2 Magic levels and 10% run energy."],
+          "magicCost": 2,
+          "runCost": 10,
+          "damagePerPrayer": 5,
+          "prayerCap": 4,
+          "streakWindow": 12
+        }
+      }
+    ]
+  }
+]

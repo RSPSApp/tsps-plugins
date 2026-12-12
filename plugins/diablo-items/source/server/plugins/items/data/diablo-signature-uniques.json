@@ -1,0 +1,176 @@
+[
+  {
+    "id": "bloodwake",
+    "name": "Bloodwake",
+    "families": ["melee"],
+    "weight": 29,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "bloodwake",
+      "summary": "Stronger hits with recoil",
+      "lines": ["Regular melee hits on monsters deal 40% more damage (max +18).", "12-tick cooldown."],
+      "drawbacks": ["Take half the damage dealt by the boosted hit, rounded up."],
+      "boostPercent": 40,
+      "damageCap": 18,
+      "cooldownTicks": 12
+    }
+  },
+  {
+    "id": "furnace-gavel",
+    "name": "Furnace Gavel",
+    "families": ["melee"],
+    "weight": 32,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "furnace-gavel",
+      "summary": "Third hit can strike twice",
+      "lines": [
+        "Land 3 melee hits in a row on one monster, at most 12 ticks apart.",
+        "The third hit adds a follow-up for 60% of its damage (max 18).",
+        "Non-boss monsters outside instances only."
+      ],
+      "drawbacks": ["Costs 7 Prayer per follow-up."],
+      "prayerCost": 7,
+      "streakSize": 3,
+      "streakWindow": 12,
+      "echoPercent": 60,
+      "damageCap": 18
+    }
+  },
+  {
+    "id": "pitkeepers-debt",
+    "name": "Pitkeeper's Debt",
+    "families": ["melee"],
+    "weight": 33,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "id": "pitkeepers-debt",
+      "summary": "Spends Prayer to block damage",
+      "lines": ["Block 12 damage from monster hits of 12 or more.", "20-tick cooldown."],
+      "drawbacks": ["Costs 9 Prayer per block."],
+      "prayerCost": 9,
+      "absorb": 12,
+      "cooldownTicks": 20
+    }
+  },
+  {
+    "id": "stormpin",
+    "name": "Stormpin",
+    "families": ["ranged"],
+    "weaponTypes": ["SHORTBOW", "LONGBOW"],
+    "requiresSingleArrow": true,
+    "weight": 27,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "stormpin",
+      "summary": "Ricochets to a second monster",
+      "lines": [
+        "In multicombat, hits can bounce to a second monster within 3 tiles.",
+        "The bounce deals half the first hit's damage (max 18).",
+        "The second monster must be a non-boss outside an instance."
+      ],
+      "drawbacks": ["Spends 3 extra arrows, even if the bounce fails."],
+      "extraArrows": 3,
+      "radius": 3,
+      "echoPercent": 50,
+      "damageCap": 18
+    }
+  },
+  {
+    "id": "eagles-debt",
+    "name": "Eagle's Debt",
+    "families": ["ranged"],
+    "weight": 32,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "id": "eagles-debt",
+      "summary": "Retries the second miss",
+      "lines": [
+        "Miss the same monster twice in a row within 12 ticks.",
+        "The second shot gets another chance to hit."
+      ],
+      "drawbacks": ["Costs 15% run energy per retry."],
+      "runCost": 15,
+      "streakWindow": 12
+    }
+  },
+  {
+    "id": "snowpiercer",
+    "name": "Snowpiercer",
+    "families": ["ranged"],
+    "weaponTypes": ["SHORTBOW", "LONGBOW", "CROSSBOW", "KARILS_CROSSBOW", "DARK_BOW", "BALLISTA", "BLOWPIPE", "JAVELIN", "THROWNAXE"],
+    "weight": 33,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "id": "snowpiercer",
+      "summary": "Binds monsters at long range",
+      "lines": ["Ranged hits from 6+ tiles can bind a monster for 3 ticks.", "12-tick cooldown."],
+      "drawbacks": ["Costs 3 Prayer per bind."],
+      "prayerCost": 3,
+      "range": 6,
+      "bindTicks": 3,
+      "cooldownTicks": 12
+    }
+  },
+  {
+    "id": "ibans-testament",
+    "name": "Iban's Testament",
+    "families": ["magic"],
+    "weight": 30,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "ibans-testament",
+      "summary": "Raises low magic hits",
+      "lines": ["Raise a low magic hit on a monster toward half your max hit (max +12 damage)."],
+      "drawbacks": ["Costs 2 Magic levels per boost. Keeps at least 1 Magic."],
+      "magicCost": 2,
+      "minimumPercent": 50,
+      "damageCap": 12
+    }
+  },
+  {
+    "id": "bloodglass",
+    "name": "Bloodglass",
+    "families": ["magic"],
+    "weight": 31,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "bloodglass",
+      "summary": "Trade damage for healing",
+      "lines": ["While injured, heal for magic damage dealt to monsters (max 8 HP)."],
+      "drawbacks": ["Halves hits of 2 or more.", "Costs 4 Prayer when a hit is halved."],
+      "prayerCost": 4,
+      "healCap": 8
+    }
+  },
+  {
+    "id": "tzhaar-echo",
+    "name": "TzHaar Echo",
+    "families": ["magic"],
+    "weight": 32,
+    "power": "exceptional",
+    "effects": [],
+    "mechanic": {
+      "id": "tzhaar-echo",
+      "summary": "Prayer buys a second hit",
+      "lines": [
+        "A regular magic hit adds a second hit for 45% damage (max 14).",
+        "Non-boss monsters outside instances only.",
+        "8-tick cooldown."
+      ],
+      "drawbacks": ["Costs 8 Prayer per follow-up."],
+      "prayerCost": 8,
+      "cooldownTicks": 8,
+      "echoPercent": 45,
+      "damageCap": 14
+    }
+  }
+]
