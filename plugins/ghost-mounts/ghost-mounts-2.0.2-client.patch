@@ -5833,3 +5833,13 @@ index 54520132d7..8febac569f 100644
  
      // Priority 1: Cast option if spell is selected
      if (state.hasSelectedSpell) {
+diff --git a/client/network/packet/ClientBinaryEncoder.ts b/client/network/packet/ClientBinaryEncoder.ts
+--- a/client/network/packet/ClientBinaryEncoder.ts
++++ b/client/network/packet/ClientBinaryEncoder.ts
+@@ -185,4 +185,6 @@
+         }
+         this.buffer.writeByte((clientType ?? 0) & 0xff);
++        const HANDSHAKE_CAPABILITY_RIG_ANIMATIONS = 0x02;
++        this.buffer.writeByte(HANDSHAKE_CAPABILITY_RIG_ANIMATIONS);
+         return this.buffer.toPacket(ClientPacketId.HANDSHAKE);
+     }

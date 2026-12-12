@@ -4,7 +4,7 @@ Loot a mount whistle, use **Call** in your inventory, then choose **Ride** on th
 
 ## Install
 
-1. Start with the TSPS server API changes tested at commit `e19c58571e` on the branch based on `178e19a90a`. [TSPS server support PR](https://github.com/RSPSApp/tsps/pull/7776)
+1. Start with the TSPS server API changes tested at commit `21b95ee3fe` on the branch based on `178e19a90a`. [TSPS server support PR](https://github.com/RSPSApp/tsps/pull/7776)
 2. Apply the companion patch at the root of that checkout and rebuild the client. Gameplay requires the input and presentation support in the companion patch. [Companion client patch](ghost-mounts-2.0.2-client.patch)
 3. Install `ghost-mounts-2.0.2.zip` from the server's **Plugins** panel, then restart the server and use the rebuilt client. Keep one copy of the Mounts server plugin installed.
 
