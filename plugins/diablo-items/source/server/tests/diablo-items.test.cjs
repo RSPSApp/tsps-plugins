@@ -1035,8 +1035,7 @@ test("caster weapons qualify for magic sets even when their melee accuracy is hi
 });
 
 test("other equipment uses positive offensive accuracy and combat equip requirements", () => {
-  const equipment = (bonuses, levels, slot = 4) => ({
-    getId: () => I.STAFF_OF_FIRE,
+  const equipment = (bonuses, levels, slot = 4) => Object.assign(new core.Item(I.STAFF_OF_FIRE), {
     getDefinition: () => ({
       getName: () => "Test equipment", isNoted: () => false, isStackable: () => false, unNote: () => I.STAFF_OF_FIRE,
       getEquipmentType: () => ({getSlot: () => slot}), getBonuses: () => bonuses,

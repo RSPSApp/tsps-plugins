@@ -336,11 +336,9 @@ function wearableForm(item, core) {
   if (core.CrystalBow?.isEmptyCrystalBow(id)) return new core.Item(core.ItemIdentifiers.CRYSTAL_BOW);
   if (core.Barrows?.isBroken(id)) return new core.Item(core.Barrows.pristineItemId(id));
   const unnoted = definition.isNoted() ? new core.Item(id) : item;
-  if (unnoted.getDefinition().getEquipmentType().getSlot() >= 0) return unnoted;
   // Broken and mangled items cannot be worn, but still carry their roll to the repair.
-  const form = { itemId: id, wearableId: null };
-  if (id > 0) core.PluginManager?.emitCustomEvent('item:wearable-form', form);
-  return form.wearableId == null ? unnoted : new core.Item(form.wearableId);
+  const wearableId = unnoted.getWearableFormId();
+  return wearableId === unnoted.getId() ? unnoted : new core.Item(wearableId);
 }
 
 function read(item,core) {

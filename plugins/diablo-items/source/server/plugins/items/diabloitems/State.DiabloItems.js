@@ -39,9 +39,7 @@ function preservesState(api, event) {
   }
 
   // Routes that already maintain a native recipe table can identify the clicked instance there.
-  const query = { item, action, option, target, reagent, player: event.player, preserves: false };
-  api.emitCustomEvent('item:preserves-instance', query);
-  return query.preserves;
+  return event.preservesInstance === true;
 }
 
 module.exports = { preservesState };

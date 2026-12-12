@@ -6037,10 +6037,8 @@ var require_Registry_DiabloItems = __commonJS({
       if (core.CrystalBow?.isEmptyCrystalBow(id)) return new core.Item(core.ItemIdentifiers.CRYSTAL_BOW);
       if (core.Barrows?.isBroken(id)) return new core.Item(core.Barrows.pristineItemId(id));
       const unnoted = definition.isNoted() ? new core.Item(id) : item;
-      if (unnoted.getDefinition().getEquipmentType().getSlot() >= 0) return unnoted;
-      const form = { itemId: id, wearableId: null };
-      if (id > 0) core.PluginManager?.emitCustomEvent("item:wearable-form", form);
-      return form.wearableId == null ? unnoted : new core.Item(form.wearableId);
+      const wearableId = unnoted.getWearableFormId();
+      return wearableId === unnoted.getId() ? unnoted : new core.Item(wearableId);
     }
     function read(item, core) {
       const v = storedVariant(item);
@@ -6492,9 +6490,7 @@ var require_State_DiabloItems = __commonJS({
         const emptyBlowpipe = [ids.TOXIC_BLOWPIPE_EMPTY_, ids.BLAZING_BLOWPIPE_EMPTY_, ids.DRYGORE_BLOWPIPE_EMPTY_].includes(itemId);
         if ((emptyBlowpipe || actions.some((candidate) => /^(check|charge|uncharge)$/i.test(candidate ?? ""))) && reagent.getDefinition().isStackable() && /(?:rune|scale|dart|arrow|bolt|ether|splinter)s?$|^coins$/i.test(reagentName)) return true;
       }
-      const query = { item, action, option, target, reagent, player: event.player, preserves: false };
-      api.emitCustomEvent("item:preserves-instance", query);
-      return query.preserves;
+      return event.preservesInstance === true;
     }
     module2.exports = { preservesState };
   }
