@@ -162,11 +162,24 @@ var require_widgetGroup = __commonJS({
   }
 });
 
+// server/plugins/interface/monsterexamine/Access.MonsterExamine.js
+var require_Access_MonsterExamine = __commonJS({
+  "server/plugins/interface/monsterexamine/Access.MonsterExamine.js"(exports2, module2) {
+    var EXAMINE_GROUP_ID2 = 30021;
+    var BESTIARY_GROUP_ID = 30023;
+    function canOpen2(core, player, allowedGroups) {
+      if (!allowedGroups.includes(player.getInterfaceId()) && (player.busy() || player.getPacketSender().hasInterruptibleInterface())) return false;
+      return !player.getDialogueManager().isActive() && !player.isLocked() && player.getHitpoints() > 0 && !player.isNeedsPlacement() && !player.getCombat().isAnimationStalled() && !player.getPacketSender().hasInputPrompt() && !player.getForceMovement() && player.getStatus() === core.PlayerStatus.NONE;
+    }
+    module2.exports = { canOpen: canOpen2, EXAMINE_GROUP_ID: EXAMINE_GROUP_ID2, BESTIARY_GROUP_ID };
+  }
+});
+
 // server/plugins/interface/bestiary/Layout.Bestiary.js
 var require_Layout_Bestiary = __commonJS({
   "server/plugins/interface/bestiary/Layout.Bestiary.js"(exports2, module2) {
     var { TYPE_MODEL, TYPE_TEXT, TYPE_RECTANGLE, FLAG_OP1, FLAG_OP2, createWidgetGroup } = require_widgetGroup();
-    var GROUP_ID = 30023;
+    var { BESTIARY_GROUP_ID: GROUP_ID } = require_Access_MonsterExamine();
     var MAIN_MODAL_UID = 161 << 16 | 16;
     var SLOTS = 40;
     var GROUP_SLOTS = 24;
@@ -508,9 +521,138 @@ var require_MapNavigation_Bestiary = __commonJS({
   }
 });
 
+// server/plugins/npcs/OrderedRewards.NpcDrops.js
+var require_OrderedRewards_NpcDrops = __commonJS({
+  "server/plugins/npcs/OrderedRewards.NpcDrops.js"(exports2, module2) {
+    function validRate(rate) {
+      return Number.isSafeInteger(rate?.weight) && Number.isSafeInteger(rate?.out_of) && rate.weight > 0 && rate.weight <= rate.out_of;
+    }
+    function validKey(key) {
+      return typeof key === "string" && /^[a-z0-9][a-z0-9:_-]*$/i.test(key) && !["constructor", "prototype", "__proto__"].includes(key);
+    }
+    function record(value) {
+      return value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+    }
+    function validateState(state, stages) {
+      if (!record(state))
+        throw new Error("Invalid ordered reward state");
+      for (const [key, value] of Object.entries(state)) {
+        if (!validKey(key) || !(typeof value === "boolean" || Number.isSafeInteger(value) && value >= 0))
+          throw new Error("Invalid ordered reward state value");
+      }
+      for (const stage of stages) {
+        for (const row of stage.entries) {
+          const p = row.progression;
+          if (p && state[p.state_key] !== void 0 && (!Number.isSafeInteger(state[p.state_key]) || state[p.state_key] < 0 || state[p.state_key] >= p.hits))
+            throw new Error("Invalid cyclic reward state");
+        }
+        for (const contract of [stage.eligibility, stage.record_first_received]) {
+          if (contract && state[contract.state_key] !== void 0 && typeof state[contract.state_key] !== "boolean")
+            throw new Error("Invalid first-receipt reward state");
+        }
+      }
+    }
+    function stateful(chain) {
+      return (chain?.stages ?? []).some((stage) => stage.eligibility || stage.record_first_received || stage.source_scaling || stage.entries?.some((row) => row.progression));
+    }
+    function select(table, player, api2, random = Math.random, multiplier = () => 1, rowWeight = () => 1) {
+      const chain = table.reward_chain;
+      if (!chain)
+        return { entry: null };
+      if (chain.type !== "ordered_exclusive" || !validKey(chain.state_domain) || !validKey(table.table_id) || !Array.isArray(chain.stages) || !chain.stages.length)
+        throw new Error("Unsupported ordered reward chain");
+      for (const stage of chain.stages) {
+        if (!validRate(stage) || !Number.isSafeInteger(stage.main_max_roll) || stage.main_max_roll < 1 || !Array.isArray(stage.entries) || !stage.entries.length || stage.entries.some((row) => !Number.isSafeInteger(row.weight) || row.weight < 1) || stage.entries.reduce((n, row) => n + row.weight, 0) !== stage.main_max_roll)
+          throw new Error("Invalid ordered reward pool");
+        if (stage.eligibility && (stage.eligibility.type !== "until_first_received" || !validKey(stage.eligibility.state_key)))
+          throw new Error("Unsupported reward eligibility");
+        if (stage.record_first_received && !validKey(stage.record_first_received.state_key))
+          throw new Error("Invalid receipt key");
+        for (const row of stage.entries) {
+          const p = row.progression;
+          if (p && (p.type !== "cyclic_hits" || !validKey(p.state_key) || !Number.isSafeInteger(p.hits) || p.hits < 2 || !Number.isSafeInteger(p.intermediate_item_id) || p.intermediate_item_id < 1 || !Array.isArray(p.intermediate_quantities) || p.intermediate_quantities.length !== p.hits - 1 || p.intermediate_quantities.some((n) => !Number.isSafeInteger(n) || n < 1)))
+            throw new Error("Unsupported reward progression");
+        }
+      }
+      const request = { player, tableId: table.table_id, wikiPage: table.wiki_page, domain: chain.state_domain, state: null, handled: false };
+      const keepsState = stateful(chain);
+      if (keepsState) {
+        api2?.emitCustomEvent("npc-drops:reward-state", request);
+        if (!request.handled)
+          throw new Error("Missing ordered reward state provider");
+      } else {
+        request.state = {};
+      }
+      validateState(request.state, chain.stages);
+      const state = { ...request.state };
+      for (const stage of chain.stages) {
+        if (stage.eligibility && state[stage.eligibility.state_key] === true)
+          continue;
+        let rate = stage;
+        const scaling = stage.source_scaling;
+        if (scaling?.execution === "documented_base_and_endpoint") {
+          const endpoint = scaling.known_endpoint;
+          if (!validRate(endpoint) || !Number.isSafeInteger(endpoint.kill_count) || endpoint.kill_count < 0 || !stage.record_first_received || !Number.isSafeInteger(request.killCount) || request.killCount < 0 || !validRate(scaling.after_first_received))
+            throw new Error("Invalid documented reward endpoint");
+          if (state[stage.record_first_received.state_key] === true)
+            rate = scaling.after_first_received;
+          else if (request.killCount >= endpoint.kill_count)
+            rate = endpoint;
+        }
+        if (random() * rate.out_of >= Math.min(rate.out_of, rate.weight * multiplier(rate, stage)))
+          continue;
+        const weights = stage.entries.map((row) => row.weight * rowWeight(row, stage));
+        let slot = random() * weights.reduce((sum, weight) => sum + weight, 0);
+        const selected = stage.entries.find((row, index) => (slot -= weights[index]) < 0) ?? stage.entries.at(-1);
+        let entry = selected;
+        if (selected.progression) {
+          const p = selected.progression, progress = (state[p.state_key] ?? 0) + 1;
+          state[p.state_key] = progress % p.hits;
+          if (progress < p.hits)
+            entry = { ...selected, item_id: p.intermediate_item_id, quantity: [p.intermediate_quantities[progress - 1], p.intermediate_quantities[progress - 1]], noted: false, bonus_drops: [], quantity_alternatives: void 0, quantity_raw: void 0 };
+        }
+        if (stage.record_first_received)
+          state[stage.record_first_received.state_key] = true;
+        return { entry, commit() {
+          if (!keepsState)
+            return;
+          const commit = { ...request, state, committed: false };
+          api2.emitCustomEvent("npc-drops:reward-state-commit", commit);
+          if (!commit.committed)
+            throw new Error("Ordered reward state commit rejected");
+        } };
+      }
+      return { entry: null };
+    }
+    function group(entries2, multiplier, random = Math.random) {
+      let base = 0;
+      const chances = entries2.map((row) => {
+        if (!validRate(row))
+          throw new Error("Invalid exclusive tertiary rate");
+        base += row.weight / row.out_of;
+        const chance = row.weight / row.out_of * multiplier(row);
+        if (!Number.isFinite(chance) || chance < 0)
+          throw new Error("Invalid tertiary multiplier");
+        return chance;
+      });
+      if (base > 1)
+        throw new Error("Exclusive tertiary probabilities exceed one");
+      let roll = random() * Math.max(1, chances.reduce((a, b) => a + b, 0));
+      for (let i = 0; i < entries2.length; i++) {
+        roll -= chances[i];
+        if (roll < 0)
+          return entries2[i];
+      }
+      return null;
+    }
+    module2.exports = { select, stateful, group, validKey, record };
+  }
+});
+
 // server/plugins/interface/monsterexamine/Drops.MonsterExamine.js
 var require_Drops_MonsterExamine = __commonJS({
   "server/plugins/interface/monsterexamine/Drops.MonsterExamine.js"(exports2, module2) {
+    var { stateful } = require_OrderedRewards_NpcDrops();
     var MAX_ROWS = 600;
     var MAX_VISITS = 4e3;
     var GROUPS = { guaranteed: "Guaranteed", main: "Main table", shared: "Shared tables", tertiary: "Tertiary rolls", conditional: "Conditional rewards" };
@@ -661,8 +803,9 @@ var require_Drops_MonsterExamine = __commonJS({
         }
         if (entry.progression) reasons.push("Requires reward progress built up over earlier kills.");
         const eligible = context.group === "tertiary" && probability >= 1;
+        const ownReasons = () => reasons.length - (context.neutral ?? 0);
         if (eligible && !reasons.length) reasons.push("Only awarded when the matching quest or clue requirement is met; the source does not specify which step.");
-        const conditional = reasons.length > 0 && !context.section;
+        const conditional = ownReasons() > 0 && !context.section;
         const always = entry.always && !context.path?.length && !conditional;
         const category = context.path?.length ? context.sourceGroup ?? context.group ?? "shared" : always ? "guaranteed" : context.group === "main" && conditional ? "conditional" : context.group ?? "main";
         const section = plain(entry.section || context.section, 60);
@@ -680,18 +823,18 @@ var require_Drops_MonsterExamine = __commonJS({
           id: rows2.length + 1,
           icon: entry.item_id,
           name,
-          detail: `x${quantity(entry)}${entry.noted ? " noted" : ""} | ${always ? "Always" : `${reasons.length ? "Conditional; " : ""}base ${rateText(probability)}`}`,
+          detail: `x${quantity(entry)}${entry.noted ? " noted" : ""} | ${always ? "Always" : `${ownReasons() ? "Conditional; " : ""}base ${rateText(probability)}`}`,
           terms: `${GROUPS[category]} ${section} ${reasons.join(" ")}`,
           group: category,
           panel: {
             quantity: `<col=b9ab96>Qty:</col> ${quantity(entry)}${entry.noted ? "<br><col=b9ab96>noted</col>" : ""}`,
-            rate: ratePanel(probability, { always, eligible, missing, conditional: reasons.length > 0 }),
+            rate: ratePanel(probability, { always, eligible, missing, conditional: ownReasons() > 0 }),
             source: plain(explanation, 800),
             rules: rules.length ? panelInfo(name, rules).info : "",
             ...panelInfo(name, [`Amount: ${quantity(entry)}${entry.noted ? " noted" : ""}.`, ...information])
           },
           _rate: probability,
-          _pool: reasons.length || entry.quest_requirement || entry.progression || eligible ? null : context.pool,
+          _pool: ownReasons() || entry.quest_requirement || entry.progression || eligible ? null : context.pool,
           _family: family(name),
           _noted: !!entry.noted,
           _path: context.path ?? [],
@@ -725,16 +868,35 @@ var require_Drops_MonsterExamine = __commonJS({
       }
       const table = source?.table;
       if (!table) return { rows: rows2, note: "Drop source unavailable. Encounter loot may apply." };
+      const chain = table.reward_chain;
+      const fixedChain = chain && !stateful(chain);
+      const stageChances = [];
+      let missed = 1;
+      if (fixedChain) {
+        for (const stage of chain.stages ?? []) {
+          const rate = rateOf(stage);
+          stageChances.push(rate === null ? null : missed * rate);
+          missed = rate === null ? null : missed * (1 - rate);
+          if (missed === null) break;
+        }
+      }
       each(table.entries, (entry) => {
         const reasons = [];
+        const inMain = !entry.always && !entry.pre_roll && !entry.separate_roll;
+        if (!entry.always && chain) reasons.push("Only rolled if the earlier ordered rewards are missed.");
         if (entry.pre_roll) reasons.push("Rolled before the main drops; a success replaces a main roll.");
         if (entry.roll_group) reasons.push("One reward is chosen from a shared reward roll.");
-        if (!entry.always && table.reward_chain) reasons.push("Only rolled if the earlier ordered rewards are missed.");
-        const probability = entry.always ? 1 : !entry.pre_roll && !entry.separate_roll && table.main_max_roll > 0 ? entry.weight / table.main_max_roll : rateOf(entry);
+        const perRoll = entry.always ? 1 : inMain && table.main_max_roll > 0 ? entry.weight / table.main_max_roll : rateOf(entry);
+        const probability = fixedChain && !entry.always && perRoll !== null ? missed === null ? null : missed * perRoll : perRoll;
         visit(
           entry,
           Number.isFinite(probability) ? probability : null,
-          { group: "main", reasons, pool: !entry.always && !entry.pre_roll && !entry.separate_roll && !table.reward_chain ? "main" : null }
+          {
+            group: "main",
+            reasons,
+            neutral: fixedChain && reasons.length ? 1 : 0,
+            pool: inMain && (!chain || fixedChain) ? "main" : null
+          }
         );
       });
       each(table.tertiary, (entry) => visit(entry, rateOf(entry), { group: "tertiary" }));
@@ -743,13 +905,24 @@ var require_Drops_MonsterExamine = __commonJS({
         rateOf(entry),
         { group: "tertiary", reasons: ["One reward is chosen from this extra reward roll."] }
       )));
-      each(table.reward_chain?.stages, (stage) => each(stage.entries, (entry) => visit(
-        entry,
-        null,
-        { group: "conditional", progression: true, reasons: ["Only available after the earlier ordered reward rolls are missed."] }
-      )));
+      if (fixedChain) {
+        (chain.stages ?? []).forEach((stage, index) => each(stage.entries, (entry) => {
+          const chance = stageChances[index];
+          visit(
+            entry,
+            chance == null || !(stage.main_max_roll > 0) ? null : chance * entry.weight / stage.main_max_roll,
+            { group: "main", neutral: 1, reasons: [index === 0 ? "Rolled first, before the standard table; a success replaces it." : "Rolled only if the earlier ordered rewards are missed; a success replaces the standard table."] }
+          );
+        }));
+      } else {
+        each(chain?.stages, (stage) => each(stage.entries, (entry) => visit(
+          entry,
+          null,
+          { group: "conditional", progression: true, reasons: ["Only available after the earlier ordered reward rolls are missed."] }
+        )));
+      }
       rows2.sort((a, b) => (b._rate ?? -1) - (a._rate ?? -1) || a.name.localeCompare(b.name));
-      return { rows: rows2, note: `${truncated ? "List capped. " : ""}${incomplete ? "Some shared sources are missing. " : ""}Base chances per roll${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ""}, before boosts. Hover a reward for its conditions.` };
+      return { rows: rows2, note: `${truncated ? "List capped. " : ""}${incomplete ? "Some shared sources are missing. " : ""}Base chances per ${fixedChain ? "kill" : "roll"}${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ""}, before boosts. Hover a reward for its conditions.` };
     }
     function groupRows(rows2) {
       let nextId = MAX_ROWS + 1;
@@ -1013,426 +1186,12 @@ var require_Spawns_Bestiary = __commonJS({
   }
 });
 
-// server/plugins/interface/monsterexamine/Access.MonsterExamine.js
-var require_Access_MonsterExamine = __commonJS({
-  "server/plugins/interface/monsterexamine/Access.MonsterExamine.js"(exports2, module2) {
-    function canOpen2(core, player, allowedGroups) {
-      if (!allowedGroups.includes(player.getInterfaceId()) && (player.busy() || player.getPacketSender().hasInterruptibleInterface())) return false;
-      return !player.getDialogueManager().isActive() && !player.isLocked() && player.getHitpoints() > 0 && !player.isNeedsPlacement() && !player.getCombat().isAnimationStalled() && !player.getPacketSender().hasInputPrompt() && !player.getForceMovement() && player.getStatus() === core.PlayerStatus.NONE;
-    }
-    module2.exports = { canOpen: canOpen2 };
-  }
-});
-
-// server/plugins/interface/monsterexamine/Layout.MonsterExamine.js
-var require_Layout_MonsterExamine = __commonJS({
-  "server/plugins/interface/monsterexamine/Layout.MonsterExamine.js"(exports2, module2) {
-    var { TYPE_MODEL, TYPE_TEXT, TYPE_RECTANGLE, TYPE_GRAPHIC, FLAG_OP1, FLAG_OP2, FLAG_OP3, createWidgetGroup } = require_widgetGroup();
-    var GROUP_ID = 30021;
-    var MAIN_MODAL_UID = 161 << 16 | 16;
-    var C = {
-      ROOT: 0,
-      FRAME: 1,
-      PREVIEW: 2,
-      PREVIEW_BACKGROUND: 3,
-      MODEL: 4,
-      SUMMARY: 5,
-      PREVIEW_BORDER: 6,
-      BACK: 7,
-      BACK_TEXT: 8,
-      LEFT: 10,
-      FACTS: 11,
-      LEFT_BAR: 12,
-      HEIGHT: 13,
-      FIND: 14,
-      FIND_TEXT: 15,
-      CLEAR: 16,
-      CLEAR_TEXT: 17,
-      SEARCH: 20,
-      INPUT: 21,
-      STATUS: 22,
-      HEADER: 23,
-      ITEM_HEADER: 24,
-      QUANTITY_HEADER: 25,
-      RATE_HEADER: 26,
-      LIST: 30,
-      BAR: 31,
-      NOTE: 32,
-      DATA: 40,
-      GROUP_BACKGROUND: 50,
-      GROUP_BORDER: 90,
-      BACKGROUND: 140,
-      BORDER: 180,
-      GUIDE: 220,
-      ICON: 260,
-      TOGGLE: 300,
-      TOGGLE_GLYPH: 340,
-      LABEL: 400,
-      QUANTITY: 500,
-      RATE: 600,
-      SOURCE: 700,
-      DIVIDER: 740
-    };
-    var DATA_COMPONENTS = [C.DATA, 41, 42, 43];
-    var SLOTS = 40;
-    var ROW_HEIGHT = 64;
-    var COLOR = { gold: 16765567, text: 15261392, muted: 12168086, panel: 3156255, inset: 2169878 };
-    var FONT = { small: 494, normal: 495, bold: 496 };
-    function uid(component) {
-      return GROUP_ID << 16 | component;
-    }
-    function buildInterface() {
-      const { widgets, add } = createWidgetGroup(GROUP_ID);
-      const text = { type: TYPE_TEXT, fontId: FONT.small, textColor: COLOR.text, textShadowed: true, lineHeight: 14 };
-      const root = add(C.ROOT, -1, {
-        rawWidth: 18,
-        rawHeight: 18,
-        widthMode: 1,
-        heightMode: 1,
-        width: 494,
-        height: 316,
-        maxWidth: 920,
-        maxHeight: 900,
-        xPositionMode: 1,
-        yPositionMode: 1,
-        noClickThrough: true
-      });
-      add(C.FRAME, root, { widthMode: 1, heightMode: 1 });
-      for (const [component, label, caption, x, width, right] of [
-        [C.BACK, C.BACK_TEXT, "Back to Bestiary", 10, 128, false],
-        [C.FIND, C.FIND_TEXT, "Find", 116, 52, true],
-        [C.CLEAR, C.CLEAR_TEXT, "Clear pins", 32, 80, true]
-      ]) {
-        add(component, root, {
-          type: TYPE_RECTANGLE,
-          rawX: x,
-          rawY: 7,
-          rawWidth: width,
-          rawHeight: 20,
-          xPositionMode: right ? 2 : 0,
-          filled: true,
-          color: COLOR.inset,
-          mouseOverColor: 4799787,
-          flags: FLAG_OP1,
-          actions: [caption]
-        });
-        add(label, root, {
-          ...text,
-          rawX: x,
-          rawY: 7,
-          rawWidth: width,
-          rawHeight: 20,
-          xPositionMode: right ? 2 : 0,
-          text: caption,
-          textColor: COLOR.gold,
-          xTextAlignment: 1,
-          yTextAlignment: 1,
-          flags: FLAG_OP1,
-          actions: [caption]
-        });
-      }
-      const preview = add(C.PREVIEW, root, { rawX: 14, rawY: 38, rawWidth: 218, rawHeight: 154 });
-      add(C.PREVIEW_BACKGROUND, preview, {
-        type: TYPE_RECTANGLE,
-        widthMode: 1,
-        heightMode: 1,
-        filled: true,
-        color: COLOR.inset
-      });
-      add(C.MODEL, preview, {
-        type: TYPE_MODEL,
-        rawX: 2,
-        rawY: 2,
-        rawWidth: 214,
-        rawHeight: 150,
-        modelId: -1,
-        npcFullBody: true,
-        rotationX: 160,
-        rotationY: 256
-      });
-      add(C.PREVIEW_BORDER, preview, { type: TYPE_RECTANGLE, widthMode: 1, heightMode: 1, filled: false, color: 6837304 });
-      add(C.SUMMARY, root, {
-        ...text,
-        rawX: 14,
-        rawY: 195,
-        rawWidth: 218,
-        rawHeight: 20,
-        fontId: FONT.normal,
-        xTextAlignment: 1,
-        yTextAlignment: 1
-      });
-      const left = add(C.LEFT, root, {
-        rawX: 14,
-        rawY: 218,
-        rawWidth: 202,
-        rawHeight: 236,
-        heightMode: 1,
-        scrollHeight: 700
-      });
-      add(C.FACTS, left, { ...text, rawWidth: 198, rawHeight: 3e3 });
-      add(C.LEFT_BAR, root, { rawX: 218, rawY: 218, rawWidth: 14, rawHeight: 236, heightMode: 1 });
-      add(C.SEARCH, root, {
-        type: TYPE_RECTANGLE,
-        rawX: 242,
-        rawY: 38,
-        rawWidth: 256,
-        rawHeight: 28,
-        widthMode: 1,
-        filled: true,
-        color: COLOR.inset,
-        actions: ["Search"],
-        flags: FLAG_OP1
-      });
-      add(C.INPUT, root, {
-        ...text,
-        rawX: 250,
-        rawY: 38,
-        rawWidth: 272,
-        rawHeight: 28,
-        widthMode: 1,
-        yTextAlignment: 1,
-        actions: ["Search"],
-        flags: FLAG_OP1
-      });
-      add(C.STATUS, root, {
-        ...text,
-        rawX: 242,
-        rawY: 69,
-        rawWidth: 256,
-        rawHeight: 16,
-        widthMode: 1,
-        textColor: COLOR.gold
-      });
-      const list = add(C.LIST, root, {
-        rawX: 242,
-        rawY: 87,
-        rawWidth: 272,
-        rawHeight: 99,
-        widthMode: 1,
-        heightMode: 1
-      });
-      add(C.BAR, root, { rawX: 14, rawY: 87, rawWidth: 14, rawHeight: 99, xPositionMode: 2, heightMode: 1 });
-      for (let i = 0; i < SLOTS; i++) {
-        add(C.GROUP_BACKGROUND + i, list, { type: TYPE_RECTANGLE, filled: true, color: COLOR.inset, hidden: true, isHidden: true });
-        add(C.GROUP_BORDER + i, list, { type: TYPE_RECTANGLE, filled: false, color: 8415301, hidden: true, isHidden: true });
-        add(C.BACKGROUND + i, list, {
-          type: TYPE_RECTANGLE,
-          rawY: i * ROW_HEIGHT,
-          rawHeight: ROW_HEIGHT,
-          widthMode: 1,
-          filled: true,
-          color: i % 2 ? 3156255 : 2630171,
-          mouseOverColor: 4799787,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.BORDER + i, list, { type: TYPE_RECTANGLE, widthMode: 1, filled: false, color: 8415301, hidden: true, isHidden: true });
-        add(C.GUIDE + i, list, { type: TYPE_RECTANGLE, filled: true, color: 8415301, hidden: true, isHidden: true });
-        add(C.ICON + i, list, {
-          type: TYPE_GRAPHIC,
-          rawX: 3,
-          rawY: i * ROW_HEIGHT + 8,
-          rawWidth: 32,
-          rawHeight: 32,
-          itemId: -1,
-          itemQuantityMode: 0,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.TOGGLE + i, list, {
-          type: TYPE_RECTANGLE,
-          rawWidth: 22,
-          rawHeight: 22,
-          filled: false,
-          color: 12688224,
-          mouseOverColor: COLOR.gold,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Expand"],
-          hidden: true,
-          isHidden: true
-        });
-        add(C.TOGGLE_GLYPH + i, list, {
-          ...text,
-          rawWidth: 22,
-          rawHeight: 22,
-          fontId: FONT.bold,
-          textColor: COLOR.gold,
-          xTextAlignment: 1,
-          yTextAlignment: 1,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Expand"],
-          hidden: true,
-          isHidden: true
-        });
-        add(C.LABEL + i, list, {
-          ...text,
-          rawX: 40,
-          rawY: i * ROW_HEIGHT + 3,
-          rawWidth: 158,
-          rawHeight: 28,
-          widthMode: 1,
-          overflowScroll: true,
-          fontId: FONT.normal,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.QUANTITY + i, list, {
-          ...text,
-          rawX: 72,
-          rawY: i * ROW_HEIGHT + 3,
-          rawWidth: 44,
-          rawHeight: 28,
-          xPositionMode: 2,
-          xTextAlignment: 1,
-          overflowScroll: true,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.RATE + i, list, {
-          ...text,
-          rawX: 2,
-          rawY: i * ROW_HEIGHT + 3,
-          rawWidth: 68,
-          rawHeight: 28,
-          xPositionMode: 2,
-          xTextAlignment: 1,
-          overflowScroll: true,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.SOURCE + i, list, {
-          ...text,
-          rawX: 40,
-          rawY: i * ROW_HEIGHT + 33,
-          rawWidth: 44,
-          rawHeight: 16,
-          widthMode: 1,
-          overflowScroll: true,
-          textColor: COLOR.muted,
-          lineHeight: 12,
-          flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
-          actions: ["Details"]
-        });
-        add(C.DIVIDER + i, list, { type: TYPE_RECTANGLE, rawHeight: 1, widthMode: 1, filled: true, color: 5719599 });
-      }
-      for (const component of [C.HEIGHT, C.NOTE, ...DATA_COMPONENTS]) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
-      return {
-        groupId: GROUP_ID,
-        widgets,
-        search: {
-          inputComponent: C.INPUT,
-          backgroundComponent: C.SEARCH,
-          dataComponent: C.DATA,
-          extraDataComponents: DATA_COMPONENTS.slice(1),
-          maxLength: 50,
-          matchSectionAndInfo: true,
-          placeholder: "<col=b9ab96>Search items or drop groups...</col>",
-          textTemplate: "%s",
-          caret: "|",
-          focusColor: 4471079,
-          blurColor: COLOR.inset
-        },
-        list: {
-          viewComponent: C.LIST,
-          scrollbarComponent: C.BAR,
-          slotCount: SLOTS,
-          columns: 1,
-          rowHeight: ROW_HEIGHT,
-          iconStart: C.ICON,
-          labelStart: C.LABEL,
-          backgroundStart: C.BACKGROUND,
-          cards: {
-            minWidth: 112,
-            maxColumns: 5,
-            gap: 8,
-            height: 132,
-            groups: true,
-            groupBackdrops: {
-              backgroundStart: C.GROUP_BACKGROUND,
-              borderStart: C.GROUP_BORDER,
-              slotCount: SLOTS,
-              padding: 4,
-              backgroundColors: [COLOR.inset, 2827291],
-              borderColors: [8415301, 10190676]
-            },
-            parts: [
-              { start: C.LABEL, x: 8, y: 6, width: 16, height: 18, stretch: true, fontId: FONT.bold, textColor: COLOR.gold },
-              { start: C.ICON, x: 0, y: 26, width: 48, height: 48, align: "center" },
-              { start: C.DIVIDER, x: 8, y: 78, width: 16, height: 1, stretch: true },
-              {
-                start: C.QUANTITY,
-                x: 8,
-                y: 82,
-                width: 16,
-                height: 14,
-                stretch: true,
-                singleLine: true,
-                textAlignment: 0
-              },
-              { start: C.RATE, x: 8, y: 98, width: 16, height: 14, stretch: true, textAlignment: 0 },
-              { start: C.SOURCE, x: 8, y: 114, width: 16, height: 14, stretch: true }
-            ],
-            groupParts: [
-              { start: C.LABEL, x: 8, y: 6, width: 38, height: 18, stretch: true, fontId: FONT.bold },
-              { start: C.TOGGLE, x: -6, y: 6, width: 18, height: 18, align: "right" },
-              { start: C.TOGGLE_GLYPH, x: -6, y: 6, width: 18, height: 18, align: "right" }
-            ]
-          },
-          iconBaseY: 8,
-          labelBaseY: 3,
-          itemLabel: "%name",
-          headerLabel: "<col=ffd27f>%name</col>",
-          collapsible: true,
-          groupHeight: ROW_HEIGHT,
-          groupColor: 3813669,
-          groupLabel: "<col=ffd27f>%name</col>",
-          rowChrome: {
-            borderStart: C.BORDER,
-            dividerStart: C.DIVIDER,
-            guideStart: C.GUIDE,
-            toggleStart: C.TOGGLE,
-            toggleGlyphStart: C.TOGGLE_GLYPH,
-            indent: 6,
-            maxIndent: 18
-          },
-          headerStyle: {
-            height: 50,
-            backgroundColor: COLOR.inset,
-            fontId: FONT.bold,
-            textColor: COLOR.gold,
-            labelY: 6,
-            labelHeight: 20
-          },
-          select: { local: true },
-          tooltipField: "info",
-          actions: { examine: true, info: { label: "Drop info", field: "rules" } },
-          textColumns: [
-            { start: C.QUANTITY, field: "quantity", baseY: 3 },
-            { start: C.RATE, field: "rate", baseY: 3 },
-            {
-              start: C.SOURCE,
-              field: "source",
-              baseY: 33,
-              indent: true,
-              header: { baseY: 27, x: 8, width: 16, height: 18 }
-            }
-          ]
-        },
-        status: { component: C.STATUS, matches: "%total drop entries / thumbnails", empty: "No matching known drops.", tooltipComponent: C.NOTE },
-        scroll: [{ viewComponent: C.LEFT, scrollbarComponent: C.LEFT_BAR, contentHeightComponent: C.HEIGHT, contentHeight: 700 }]
-      };
-    }
-    module2.exports = { GROUP_ID, MAIN_MODAL_UID, C, DATA_COMPONENTS, ROW_HEIGHT, SLOTS, uid, DEFINITION: buildInterface() };
-  }
-});
-
 // server/plugins/interface/Bestiary.entry.js
 var Layout = require_Layout_Bestiary();
 var Navigation = require_MapNavigation_Bestiary();
 var { catalog, encounterIds, groupedEntries, normalizeQuery } = require_Catalog_Bestiary();
 var { knownSpawns } = require_Spawns_Bestiary();
-var { canOpen: allowedToOpen } = require_Access_MonsterExamine();
-var { GROUP_ID: EXAMINE_GROUP_ID } = require_Layout_MonsterExamine();
+var { canOpen: allowedToOpen, EXAMINE_GROUP_ID } = require_Access_MonsterExamine();
 var CHANNEL = "bestiary";
 var CLOSE_ON_INTERFACE_CLOSE_ATTRIBUTE = "interface:close-on-interface-close";
 var PIN_LIFETIME_MS = 10 * 60 * 1e3;
@@ -1510,8 +1269,11 @@ function open(event) {
   event.handled = true;
   return true;
 }
-function command({ player, parts = [] }) {
-  open({ player, query: parts.length > 1 ? parts.slice(1).join(" ") : void 0 });
+function command({ player, parts }) {
+  const query = parts.length > 1 ? parts.slice(1).join(" ") : void 0;
+  if (!open({ player, query })) {
+    player.getPacketSender().sendMessage("Please finish what you are doing before opening the Bestiary.");
+  }
   return true;
 }
 function send(player, data) {
@@ -1676,8 +1438,8 @@ function attach(pluginApi) {
 }
 module.exports = {
   name: "Bestiary",
-  category: "@ Ghost Plugins @",
-  description: "Browse native 3D creatures, examine their drops and find known spawn locations.",
+  category: "Ghostscape Plugin",
+  description: "Type ::bestiary to browse monsters in 3D, search by name or NPC ID, and find known spawn locations on the world map.",
   register(api2) {
     attach(api2);
   },
