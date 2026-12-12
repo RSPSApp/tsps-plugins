@@ -76,6 +76,14 @@
             "version": "1.0.0",
             "description": "Adds 15 OSRS Leagues items to main worlds—including teleports, storage containers, utility relics, and combat gear—each individually toggleable in plugin config.",
             "screenshot": "leagues-items.webp"
+        },
+        {
+            "id": "ghost-housing",
+            "name": "Ghost Housing",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Buy and furnish homes in existing buildings, visit shared interiors, and sell items from player-run market stalls. Requires compatible TSPS server and web client builds."
         }
     ]
 }

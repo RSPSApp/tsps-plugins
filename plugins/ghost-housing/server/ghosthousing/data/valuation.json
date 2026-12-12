@@ -1,0 +1,25 @@
+{
+  "minimum": 50000,
+  "maximum": 10000000,
+  "tileRate": 3700,
+  "sizeExponent": 1.09,
+  "shopRadius": 96,
+  "shopPremium": 4,
+  "bankRadius": 128,
+  "bankPremium": 60,
+  "cities": [
+    {"name":"Varrock square","x":3210,"y":3424},
+    {"name":"Lumbridge castle courtyard","x":3222,"y":3218},
+    {"name":"Falador square","x":2965,"y":3380},
+    {"name":"Ardougne market","x":2662,"y":3305},
+    {"name":"Seers' Village","x":2725,"y":3485},
+    {"name":"Catherby market","x":2807,"y":3435},
+    {"name":"Yanille centre","x":2550,"y":3093},
+    {"name":"Al Kharid market","x":3292,"y":3190},
+    {"name":"Rimmington village","x":2960,"y":3214},
+    {"name":"Edgeville centre","x":3093,"y":3493},
+    {"name":"Prifddinas centre","x":3239,"y":6077},
+    {"name":"Hosidius market","x":1746,"y":3594},
+    {"name":"Varlamore city centre","x":1686,"y":3104}
+  ]
+}

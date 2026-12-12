@@ -1,0 +1,8 @@
+{
+    "format": 1,
+    "id": "ghost-housing",
+    "name": "GhostHousing",
+    "version": "1.0.0",
+    "description": "Buy and furnish homes in existing buildings, visit shared interiors, and sell items from player-run market stalls. Requires compatible TSPS server and web client builds.",
+    "category": "@ Ghost Plugins @"
+}
