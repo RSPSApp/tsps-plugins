@@ -1,0 +1,9 @@
+{
+    "format": 1,
+    "id": "randomizer",
+    "name": "Randomizer",
+    "version": "1.0.0",
+    "description": "Account-bound Ironman recipe, gathering, and loot swaps with shareable seeds and optional Chaos rules. Requires TSPS account mode and reward hooks.",
+    "category": "@ Ghost Plugins @",
+    "source": "src/Randomizer.entry.js"
+}
