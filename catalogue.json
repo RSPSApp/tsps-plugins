@@ -69,6 +69,14 @@
             "screenshot": "bestiary.webp"
         },
         {
+            "id": "ghost-mounts",
+            "name": "Ghost Mounts",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "2.0.2",
+            "description": "Ride and fly with whistle-summoned companions, travel between destinations, and edit mounts and flight zones in Mount Studio. Requires matching TSPS server APIs and the companion client patch."
+        },
+        {
             "id": "leagues-items",
             "name": "Leagues Items",
             "author": "Stove",

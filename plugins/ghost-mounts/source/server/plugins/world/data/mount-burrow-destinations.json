@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "destinations": [
+    { "name": "Varrock Sewers", "x": 3236, "y": 9865, "z": 0 },
+    { "name": "Edgeville Dungeon", "x": 3097, "y": 9879, "z": 0 }
+  ]
+}
