@@ -53,19 +53,19 @@
         {
             "id": "monster-examine",
             "name": "Monster Examine",
-            "author": "GhostScape",
-            "category": "@ Ghost Plugins @",
-            "version": "1.0.0",
-            "description": "Native monster stats, accuracy estimates and grouped drops. Requires the matching TSPS client and read-only examine APIs.",
+            "author": "♱ Ghost ♱",
+            "category": "Ghostscape Plugin",
+            "version": "1.0.1",
+            "description": "Right-click a monster and choose Examine to see its combat stats, your estimated hit chance and searchable drop tables.",
             "screenshot": "monster-examine.webp"
         },
         {
             "id": "bestiary",
             "name": "Bestiary",
-            "author": "GhostScape",
-            "category": "@ Ghost Plugins @",
-            "version": "1.0.0",
-            "description": "Search playable monsters and show their known public spawn locations. Requires the matching TSPS Bestiary client and encounter providers.",
+            "author": "♱ Ghost ♱",
+            "category": "Ghostscape Plugin",
+            "version": "1.0.1",
+            "description": "Type ::bestiary to browse monsters in 3D, search by name or NPC ID, and find known spawn locations on the world map.",
             "screenshot": "bestiary.webp"
         },
         {
