@@ -4,13 +4,13 @@ Loot a mount whistle, use **Call** in your inventory, then choose **Ride** on th
 
 ## Install
 
-1. Start with the TSPS server API changes tested at commit `21b95ee3fe` on the branch based on `178e19a90a`. [TSPS server support PR](https://github.com/RSPSApp/tsps/pull/7776)
-2. Apply the companion patch at the root of that checkout and rebuild the client. Gameplay requires the input and presentation support in the companion patch. [Companion client patch](ghost-mounts-2.0.2-client.patch)
-3. Install `ghost-mounts-2.0.2.zip` from the server's **Plugins** panel, then restart the server and use the rebuilt client. Keep one copy of the Mounts server plugin installed.
+1. Start with TSPS commit [`7df0c6724c`](https://github.com/RSPSApp/tsps/commit/7df0c6724cfe94d81d2d727a4213dcff65cc672b), which includes the actor travel APIs and the shared `follower:call` event. [TSPS server support PR](https://github.com/RSPSApp/tsps/pull/7776)
+2. Apply the companion patch at the root of that checkout and rebuild the client. Gameplay requires the input and presentation support in the companion patch. [Companion client patch](ghost-mounts-2.0.3-client.patch)
+3. Install `ghost-mounts-2.0.3.zip` from the server's **Plugins** panel, then restart the server and use the rebuilt client. Keep one copy of the Mounts server plugin installed.
 
 ```sh
-git apply --check /path/to/ghost-mounts-2.0.2-client.patch
-git apply /path/to/ghost-mounts-2.0.2-client.patch
+git apply --check /path/to/ghost-mounts-2.0.3-client.patch
+git apply /path/to/ghost-mounts-2.0.3-client.patch
 ```
 
 The defaults use the OSRS revision 242 cache. The companion client detects the installed server plugin when you log in.
@@ -33,4 +33,4 @@ node plugins/ghost-mounts/build.mjs /path/to/tsps
 python3 scripts/package-plugin.py ghost-mounts
 ```
 
-The build retains the TSPS BSD 2-Clause notice and writes the Hub's two-file ZIP to `dist/ghost-mounts-2.0.2.zip`. The client patch stays beside the package sources.
+The build retains the TSPS BSD 2-Clause notice and writes the Hub's two-file ZIP to `dist/ghost-mounts-2.0.3.zip`. The client patch stays beside the package sources.
