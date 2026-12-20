@@ -1,15 +1,12 @@
 # Monster Examine
 
-Requires a TSPS build with [native interface controls (TSPS #6742)](https://github.com/RSPSApp/tsps/pull/6742)
-and [Monster Examine client and server support (TSPS #6743)](https://github.com/RSPSApp/tsps/pull/6743).
+By ♱ Ghost ♱
 
-Author: GhostScape.
-
-Shows native monster stats, accuracy estimates and grouped drops.
+Right-click a monster and choose **Examine** to see its combat stats, your estimated hit chance and searchable drop tables.
 
 Install the release ZIP in the server Plugins panel and restart the server. The source entry ends in `.entry.js` so it is not auto-loaded alongside this package.
 
-Enable Monster Examine in the client plugin list and examine a visible attackable NPC. Native examine chat remains available when the server plugin is disabled. Drop descriptions are read-only and do not roll or grant rewards. Bestiary is an optional separate package.
+Use a TSPS build with [native interface controls](https://github.com/RSPSApp/tsps/pull/6742) and [Monster Examine support](https://github.com/RSPSApp/tsps/pull/6743). Enable Monster Examine in the client plugin list to open the window when examining an attackable NPC. If the optional Bestiary server plugin is enabled, the window also shows **Back to Bestiary**, **Find**, and **Clear pins**.
 
 From the matching TSPS checkout root, with the client dependencies installed, build the bundled entry and package it:
 
