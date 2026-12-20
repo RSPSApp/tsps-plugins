@@ -814,21 +814,13 @@ index 0000000..6a19612
 +    revision(draft:HousingDraft){return this.client.locTypeLoader.load(draft.shell![0][0]).cacheInfo.revision;}
 +}
 diff --git a/client/runelite/client/plugins/index.ts b/client/runelite/client/plugins/index.ts
-index 5d9f50f..36a3984 100644
+index dfba018823..f09c43b1b0 100644
 --- a/client/runelite/client/plugins/index.ts
 +++ b/client/runelite/client/plugins/index.ts
-@@ -1,5 +1,6 @@
- import { PingGrapherPlugin } from "../../../game/plugins/pinggrapher/PingGrapherPlugin";
- import { DistantWorldPlugin } from "../../../game/plugins/distantworld/DistantWorldPlugin";
+@@ -1 +1,2 @@
 +import { GhostHousingPlugin } from "../../../game/plugins/ghosthousing/GhostHousingPlugin";
  import { CharactersPlugin } from "../../../game/plugins/characters/CharactersPlugin";
- import { AnimationSmoothingConfig } from "../../../game/plugins/animationsmoothing/AnimationSmoothingConfig";
- import { BugReportPlugin } from "../../../game/plugins/bugreport/BugReportPlugin";
-@@ -146,6 +147,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
-     GpuPlugin,
+@@ -19,2 +20,3 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
      PerformancePlugin,
-     DistantWorldPlugin,
 +    GhostHousingPlugin,
-     ShaderFxPlugin,
-     CameraPlugin,
-     IsometricCameraPlugin,
+ ];

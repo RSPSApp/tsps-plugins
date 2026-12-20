@@ -2,6 +2,7 @@
   "name": "tsps-plugin-packaging",
   "private": true,
   "devDependencies": {
-    "acorn": "8.18.0"
+    "acorn": "8.18.0",
+    "esbuild": "0.28.1"
   }
 }

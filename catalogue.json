@@ -53,20 +53,28 @@
         {
             "id": "monster-examine",
             "name": "Monster Examine",
-            "author": "GhostScape",
-            "category": "@ Ghost Plugins @",
-            "version": "1.0.0",
-            "description": "Native monster stats, accuracy estimates and grouped drops. Requires the matching TSPS client and read-only examine APIs.",
+            "author": "♱ Ghost ♱",
+            "category": "Ghostscape Plugin",
+            "version": "1.0.1",
+            "description": "Right-click a monster and choose Examine to see its combat stats, your estimated hit chance and searchable drop tables.",
             "screenshot": "monster-examine.webp"
         },
         {
             "id": "bestiary",
             "name": "Bestiary",
+            "author": "♱ Ghost ♱",
+            "category": "Ghostscape Plugin",
+            "version": "1.0.1",
+            "description": "Type ::bestiary to browse monsters in 3D, search by name or NPC ID, and find known spawn locations on the world map.",
+            "screenshot": "bestiary.webp"
+        },
+        {
+            "id": "ghost-mounts",
+            "name": "Ghost Mounts",
             "author": "GhostScape",
             "category": "@ Ghost Plugins @",
-            "version": "1.0.0",
-            "description": "Search playable monsters and show their known public spawn locations. Requires the matching TSPS Bestiary client and encounter providers.",
-            "screenshot": "bestiary.webp"
+            "version": "2.0.2",
+            "description": "Ride and fly with whistle-summoned companions, travel between destinations, and edit mounts and flight zones in Mount Studio. Requires matching TSPS server APIs and the companion client patch."
         },
         {
             "id": "leagues-items",
@@ -76,6 +84,14 @@
             "version": "1.0.0",
             "description": "Adds 15 OSRS Leagues items to main worlds—including teleports, storage containers, utility relics, and combat gear—each individually toggleable in plugin config.",
             "screenshot": "leagues-items.webp"
+        },
+        {
+            "id": "randomizer",
+            "name": "Randomizer Ironman",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Account-bound recipe, gathering, and loot swaps with shareable seeds and optional Chaos rules. Requires TSPS account mode and reward hooks."
         },
         {
             "id": "ghost-housing",

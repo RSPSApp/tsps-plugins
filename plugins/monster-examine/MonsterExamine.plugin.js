@@ -162,11 +162,24 @@ var require_widgetGroup = __commonJS({
   }
 });
 
+// server/plugins/interface/monsterexamine/Access.MonsterExamine.js
+var require_Access_MonsterExamine = __commonJS({
+  "server/plugins/interface/monsterexamine/Access.MonsterExamine.js"(exports2, module2) {
+    var EXAMINE_GROUP_ID = 30021;
+    var BESTIARY_GROUP_ID2 = 30023;
+    function canOpen2(core, player, allowedGroups) {
+      if (!allowedGroups.includes(player.getInterfaceId()) && (player.busy() || player.getPacketSender().hasInterruptibleInterface())) return false;
+      return !player.getDialogueManager().isActive() && !player.isLocked() && player.getHitpoints() > 0 && !player.isNeedsPlacement() && !player.getCombat().isAnimationStalled() && !player.getPacketSender().hasInputPrompt() && !player.getForceMovement() && player.getStatus() === core.PlayerStatus.NONE;
+    }
+    module2.exports = { canOpen: canOpen2, EXAMINE_GROUP_ID, BESTIARY_GROUP_ID: BESTIARY_GROUP_ID2 };
+  }
+});
+
 // server/plugins/interface/monsterexamine/Layout.MonsterExamine.js
 var require_Layout_MonsterExamine = __commonJS({
   "server/plugins/interface/monsterexamine/Layout.MonsterExamine.js"(exports2, module2) {
     var { TYPE_MODEL, TYPE_TEXT, TYPE_RECTANGLE, TYPE_GRAPHIC, FLAG_OP1, FLAG_OP2, FLAG_OP3, createWidgetGroup } = require_widgetGroup();
-    var GROUP_ID = 30021;
+    var { EXAMINE_GROUP_ID: GROUP_ID } = require_Access_MonsterExamine();
     var MAIN_MODAL_UID = 161 << 16 | 16;
     var C = {
       ROOT: 0,
@@ -211,6 +224,12 @@ var require_Layout_MonsterExamine = __commonJS({
       SOURCE: 700,
       DIVIDER: 740
     };
+    var BESTIARY_BUTTONS = [
+      [C.BACK, C.BACK_TEXT, "Back to Bestiary", 10, 128, false],
+      [C.FIND, C.FIND_TEXT, "Find", 116, 52, true],
+      [C.CLEAR, C.CLEAR_TEXT, "Clear pins", 32, 80, true]
+    ];
+    var BESTIARY_COMPONENTS = BESTIARY_BUTTONS.flatMap(([button, label]) => [button, label]);
     var DATA_COMPONENTS = [C.DATA, 41, 42, 43];
     var SLOTS = 40;
     var ROW_HEIGHT = 64;
@@ -236,11 +255,7 @@ var require_Layout_MonsterExamine = __commonJS({
         noClickThrough: true
       });
       add(C.FRAME, root, { widthMode: 1, heightMode: 1 });
-      for (const [component, label, caption, x, width, right] of [
-        [C.BACK, C.BACK_TEXT, "Back to Bestiary", 10, 128, false],
-        [C.FIND, C.FIND_TEXT, "Find", 116, 52, true],
-        [C.CLEAR, C.CLEAR_TEXT, "Clear pins", 32, 80, true]
-      ]) {
+      for (const [component, label, caption, x, width, right] of BESTIARY_BUTTONS) {
         add(component, root, {
           type: TYPE_RECTANGLE,
           rawX: x,
@@ -252,7 +267,9 @@ var require_Layout_MonsterExamine = __commonJS({
           color: COLOR.inset,
           mouseOverColor: 4799787,
           flags: FLAG_OP1,
-          actions: [caption]
+          actions: [caption],
+          hidden: true,
+          isHidden: true
         });
         add(label, root, {
           ...text,
@@ -266,7 +283,9 @@ var require_Layout_MonsterExamine = __commonJS({
           xTextAlignment: 1,
           yTextAlignment: 1,
           flags: FLAG_OP1,
-          actions: [caption]
+          actions: [caption],
+          hidden: true,
+          isHidden: true
         });
       }
       const preview = add(C.PREVIEW, root, { rawX: 14, rawY: 38, rawWidth: 218, rawHeight: 154 });
@@ -560,13 +579,142 @@ var require_Layout_MonsterExamine = __commonJS({
         scroll: [{ viewComponent: C.LEFT, scrollbarComponent: C.LEFT_BAR, contentHeightComponent: C.HEIGHT, contentHeight: 700 }]
       };
     }
-    module2.exports = { GROUP_ID, MAIN_MODAL_UID, C, DATA_COMPONENTS, ROW_HEIGHT, SLOTS, uid, DEFINITION: buildInterface() };
+    module2.exports = { GROUP_ID, MAIN_MODAL_UID, C, DATA_COMPONENTS, BESTIARY_COMPONENTS, ROW_HEIGHT, SLOTS, uid, DEFINITION: buildInterface() };
+  }
+});
+
+// server/plugins/npcs/OrderedRewards.NpcDrops.js
+var require_OrderedRewards_NpcDrops = __commonJS({
+  "server/plugins/npcs/OrderedRewards.NpcDrops.js"(exports2, module2) {
+    function validRate(rate) {
+      return Number.isSafeInteger(rate?.weight) && Number.isSafeInteger(rate?.out_of) && rate.weight > 0 && rate.weight <= rate.out_of;
+    }
+    function validKey(key) {
+      return typeof key === "string" && /^[a-z0-9][a-z0-9:_-]*$/i.test(key) && !["constructor", "prototype", "__proto__"].includes(key);
+    }
+    function record(value) {
+      return value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+    }
+    function validateState(state, stages) {
+      if (!record(state))
+        throw new Error("Invalid ordered reward state");
+      for (const [key, value] of Object.entries(state)) {
+        if (!validKey(key) || !(typeof value === "boolean" || Number.isSafeInteger(value) && value >= 0))
+          throw new Error("Invalid ordered reward state value");
+      }
+      for (const stage of stages) {
+        for (const row of stage.entries) {
+          const p = row.progression;
+          if (p && state[p.state_key] !== void 0 && (!Number.isSafeInteger(state[p.state_key]) || state[p.state_key] < 0 || state[p.state_key] >= p.hits))
+            throw new Error("Invalid cyclic reward state");
+        }
+        for (const contract of [stage.eligibility, stage.record_first_received]) {
+          if (contract && state[contract.state_key] !== void 0 && typeof state[contract.state_key] !== "boolean")
+            throw new Error("Invalid first-receipt reward state");
+        }
+      }
+    }
+    function stateful(chain) {
+      return (chain?.stages ?? []).some((stage) => stage.eligibility || stage.record_first_received || stage.source_scaling || stage.entries?.some((row) => row.progression));
+    }
+    function select(table, player, api, random = Math.random, multiplier = () => 1, rowWeight = () => 1) {
+      const chain = table.reward_chain;
+      if (!chain)
+        return { entry: null };
+      if (chain.type !== "ordered_exclusive" || !validKey(chain.state_domain) || !validKey(table.table_id) || !Array.isArray(chain.stages) || !chain.stages.length)
+        throw new Error("Unsupported ordered reward chain");
+      for (const stage of chain.stages) {
+        if (!validRate(stage) || !Number.isSafeInteger(stage.main_max_roll) || stage.main_max_roll < 1 || !Array.isArray(stage.entries) || !stage.entries.length || stage.entries.some((row) => !Number.isSafeInteger(row.weight) || row.weight < 1) || stage.entries.reduce((n, row) => n + row.weight, 0) !== stage.main_max_roll)
+          throw new Error("Invalid ordered reward pool");
+        if (stage.eligibility && (stage.eligibility.type !== "until_first_received" || !validKey(stage.eligibility.state_key)))
+          throw new Error("Unsupported reward eligibility");
+        if (stage.record_first_received && !validKey(stage.record_first_received.state_key))
+          throw new Error("Invalid receipt key");
+        for (const row of stage.entries) {
+          const p = row.progression;
+          if (p && (p.type !== "cyclic_hits" || !validKey(p.state_key) || !Number.isSafeInteger(p.hits) || p.hits < 2 || !Number.isSafeInteger(p.intermediate_item_id) || p.intermediate_item_id < 1 || !Array.isArray(p.intermediate_quantities) || p.intermediate_quantities.length !== p.hits - 1 || p.intermediate_quantities.some((n) => !Number.isSafeInteger(n) || n < 1)))
+            throw new Error("Unsupported reward progression");
+        }
+      }
+      const request = { player, tableId: table.table_id, wikiPage: table.wiki_page, domain: chain.state_domain, state: null, handled: false };
+      const keepsState = stateful(chain);
+      if (keepsState) {
+        api?.emitCustomEvent("npc-drops:reward-state", request);
+        if (!request.handled)
+          throw new Error("Missing ordered reward state provider");
+      } else {
+        request.state = {};
+      }
+      validateState(request.state, chain.stages);
+      const state = { ...request.state };
+      for (const stage of chain.stages) {
+        if (stage.eligibility && state[stage.eligibility.state_key] === true)
+          continue;
+        let rate = stage;
+        const scaling = stage.source_scaling;
+        if (scaling?.execution === "documented_base_and_endpoint") {
+          const endpoint = scaling.known_endpoint;
+          if (!validRate(endpoint) || !Number.isSafeInteger(endpoint.kill_count) || endpoint.kill_count < 0 || !stage.record_first_received || !Number.isSafeInteger(request.killCount) || request.killCount < 0 || !validRate(scaling.after_first_received))
+            throw new Error("Invalid documented reward endpoint");
+          if (state[stage.record_first_received.state_key] === true)
+            rate = scaling.after_first_received;
+          else if (request.killCount >= endpoint.kill_count)
+            rate = endpoint;
+        }
+        if (random() * rate.out_of >= Math.min(rate.out_of, rate.weight * multiplier(rate, stage)))
+          continue;
+        const weights = stage.entries.map((row) => row.weight * rowWeight(row, stage));
+        let slot = random() * weights.reduce((sum, weight) => sum + weight, 0);
+        const selected = stage.entries.find((row, index) => (slot -= weights[index]) < 0) ?? stage.entries.at(-1);
+        let entry = selected;
+        if (selected.progression) {
+          const p = selected.progression, progress = (state[p.state_key] ?? 0) + 1;
+          state[p.state_key] = progress % p.hits;
+          if (progress < p.hits)
+            entry = { ...selected, item_id: p.intermediate_item_id, quantity: [p.intermediate_quantities[progress - 1], p.intermediate_quantities[progress - 1]], noted: false, bonus_drops: [], quantity_alternatives: void 0, quantity_raw: void 0 };
+        }
+        if (stage.record_first_received)
+          state[stage.record_first_received.state_key] = true;
+        return { entry, commit() {
+          if (!keepsState)
+            return;
+          const commit = { ...request, state, committed: false };
+          api.emitCustomEvent("npc-drops:reward-state-commit", commit);
+          if (!commit.committed)
+            throw new Error("Ordered reward state commit rejected");
+        } };
+      }
+      return { entry: null };
+    }
+    function group(entries, multiplier, random = Math.random) {
+      let base = 0;
+      const chances = entries.map((row) => {
+        if (!validRate(row))
+          throw new Error("Invalid exclusive tertiary rate");
+        base += row.weight / row.out_of;
+        const chance = row.weight / row.out_of * multiplier(row);
+        if (!Number.isFinite(chance) || chance < 0)
+          throw new Error("Invalid tertiary multiplier");
+        return chance;
+      });
+      if (base > 1)
+        throw new Error("Exclusive tertiary probabilities exceed one");
+      let roll = random() * Math.max(1, chances.reduce((a, b) => a + b, 0));
+      for (let i = 0; i < entries.length; i++) {
+        roll -= chances[i];
+        if (roll < 0)
+          return entries[i];
+      }
+      return null;
+    }
+    module2.exports = { select, stateful, group, validKey, record };
   }
 });
 
 // server/plugins/interface/monsterexamine/Drops.MonsterExamine.js
 var require_Drops_MonsterExamine = __commonJS({
   "server/plugins/interface/monsterexamine/Drops.MonsterExamine.js"(exports2, module2) {
+    var { stateful } = require_OrderedRewards_NpcDrops();
     var MAX_ROWS = 600;
     var MAX_VISITS = 4e3;
     var GROUPS = { guaranteed: "Guaranteed", main: "Main table", shared: "Shared tables", tertiary: "Tertiary rolls", conditional: "Conditional rewards" };
@@ -717,8 +865,9 @@ var require_Drops_MonsterExamine = __commonJS({
         }
         if (entry.progression) reasons.push("Requires reward progress built up over earlier kills.");
         const eligible = context.group === "tertiary" && probability >= 1;
+        const ownReasons = () => reasons.length - (context.neutral ?? 0);
         if (eligible && !reasons.length) reasons.push("Only awarded when the matching quest or clue requirement is met; the source does not specify which step.");
-        const conditional = reasons.length > 0 && !context.section;
+        const conditional = ownReasons() > 0 && !context.section;
         const always = entry.always && !context.path?.length && !conditional;
         const category = context.path?.length ? context.sourceGroup ?? context.group ?? "shared" : always ? "guaranteed" : context.group === "main" && conditional ? "conditional" : context.group ?? "main";
         const section = plain2(entry.section || context.section, 60);
@@ -736,18 +885,18 @@ var require_Drops_MonsterExamine = __commonJS({
           id: rows.length + 1,
           icon: entry.item_id,
           name,
-          detail: `x${quantity(entry)}${entry.noted ? " noted" : ""} | ${always ? "Always" : `${reasons.length ? "Conditional; " : ""}base ${rateText(probability)}`}`,
+          detail: `x${quantity(entry)}${entry.noted ? " noted" : ""} | ${always ? "Always" : `${ownReasons() ? "Conditional; " : ""}base ${rateText(probability)}`}`,
           terms: `${GROUPS[category]} ${section} ${reasons.join(" ")}`,
           group: category,
           panel: {
             quantity: `<col=b9ab96>Qty:</col> ${quantity(entry)}${entry.noted ? "<br><col=b9ab96>noted</col>" : ""}`,
-            rate: ratePanel(probability, { always, eligible, missing, conditional: reasons.length > 0 }),
+            rate: ratePanel(probability, { always, eligible, missing, conditional: ownReasons() > 0 }),
             source: plain2(explanation, 800),
             rules: rules.length ? panelInfo(name, rules).info : "",
             ...panelInfo(name, [`Amount: ${quantity(entry)}${entry.noted ? " noted" : ""}.`, ...information])
           },
           _rate: probability,
-          _pool: reasons.length || entry.quest_requirement || entry.progression || eligible ? null : context.pool,
+          _pool: ownReasons() || entry.quest_requirement || entry.progression || eligible ? null : context.pool,
           _family: family(name),
           _noted: !!entry.noted,
           _path: context.path ?? [],
@@ -781,16 +930,35 @@ var require_Drops_MonsterExamine = __commonJS({
       }
       const table = source?.table;
       if (!table) return { rows, note: "Drop source unavailable. Encounter loot may apply." };
+      const chain = table.reward_chain;
+      const fixedChain = chain && !stateful(chain);
+      const stageChances = [];
+      let missed = 1;
+      if (fixedChain) {
+        for (const stage of chain.stages ?? []) {
+          const rate = rateOf(stage);
+          stageChances.push(rate === null ? null : missed * rate);
+          missed = rate === null ? null : missed * (1 - rate);
+          if (missed === null) break;
+        }
+      }
       each(table.entries, (entry) => {
         const reasons = [];
+        const inMain = !entry.always && !entry.pre_roll && !entry.separate_roll;
+        if (!entry.always && chain) reasons.push("Only rolled if the earlier ordered rewards are missed.");
         if (entry.pre_roll) reasons.push("Rolled before the main drops; a success replaces a main roll.");
         if (entry.roll_group) reasons.push("One reward is chosen from a shared reward roll.");
-        if (!entry.always && table.reward_chain) reasons.push("Only rolled if the earlier ordered rewards are missed.");
-        const probability = entry.always ? 1 : !entry.pre_roll && !entry.separate_roll && table.main_max_roll > 0 ? entry.weight / table.main_max_roll : rateOf(entry);
+        const perRoll = entry.always ? 1 : inMain && table.main_max_roll > 0 ? entry.weight / table.main_max_roll : rateOf(entry);
+        const probability = fixedChain && !entry.always && perRoll !== null ? missed === null ? null : missed * perRoll : perRoll;
         visit(
           entry,
           Number.isFinite(probability) ? probability : null,
-          { group: "main", reasons, pool: !entry.always && !entry.pre_roll && !entry.separate_roll && !table.reward_chain ? "main" : null }
+          {
+            group: "main",
+            reasons,
+            neutral: fixedChain && reasons.length ? 1 : 0,
+            pool: inMain && (!chain || fixedChain) ? "main" : null
+          }
         );
       });
       each(table.tertiary, (entry) => visit(entry, rateOf(entry), { group: "tertiary" }));
@@ -799,13 +967,24 @@ var require_Drops_MonsterExamine = __commonJS({
         rateOf(entry),
         { group: "tertiary", reasons: ["One reward is chosen from this extra reward roll."] }
       )));
-      each(table.reward_chain?.stages, (stage) => each(stage.entries, (entry) => visit(
-        entry,
-        null,
-        { group: "conditional", progression: true, reasons: ["Only available after the earlier ordered reward rolls are missed."] }
-      )));
+      if (fixedChain) {
+        (chain.stages ?? []).forEach((stage, index) => each(stage.entries, (entry) => {
+          const chance = stageChances[index];
+          visit(
+            entry,
+            chance == null || !(stage.main_max_roll > 0) ? null : chance * entry.weight / stage.main_max_roll,
+            { group: "main", neutral: 1, reasons: [index === 0 ? "Rolled first, before the standard table; a success replaces it." : "Rolled only if the earlier ordered rewards are missed; a success replaces the standard table."] }
+          );
+        }));
+      } else {
+        each(chain?.stages, (stage) => each(stage.entries, (entry) => visit(
+          entry,
+          null,
+          { group: "conditional", progression: true, reasons: ["Only available after the earlier ordered reward rolls are missed."] }
+        )));
+      }
       rows.sort((a, b) => (b._rate ?? -1) - (a._rate ?? -1) || a.name.localeCompare(b.name));
-      return { rows, note: `${truncated ? "List capped. " : ""}${incomplete ? "Some shared sources are missing. " : ""}Base chances per roll${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ""}, before boosts. Hover a reward for its conditions.` };
+      return { rows, note: `${truncated ? "List capped. " : ""}${incomplete ? "Some shared sources are missing. " : ""}Base chances per ${fixedChain ? "kill" : "roll"}${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ""}, before boosts. Hover a reward for its conditions.` };
     }
     function groupRows2(rows) {
       let nextId = MAX_ROWS + 1;
@@ -1058,28 +1237,20 @@ var require_Facts_MonsterExamine = __commonJS({
   }
 });
 
-// server/plugins/interface/monsterexamine/Access.MonsterExamine.js
-var require_Access_MonsterExamine = __commonJS({
-  "server/plugins/interface/monsterexamine/Access.MonsterExamine.js"(exports2, module2) {
-    function canOpen2(core, player, allowedGroups) {
-      if (!allowedGroups.includes(player.getInterfaceId()) && (player.busy() || player.getPacketSender().hasInterruptibleInterface())) return false;
-      return !player.getDialogueManager().isActive() && !player.isLocked() && player.getHitpoints() > 0 && !player.isNeedsPlacement() && !player.getCombat().isAnimationStalled() && !player.getPacketSender().hasInputPrompt() && !player.getForceMovement() && player.getStatus() === core.PlayerStatus.NONE;
-    }
-    module2.exports = { canOpen: canOpen2 };
-  }
-});
-
 // server/plugins/interface/MonsterExamine.entry.js
 var Layout = require_Layout_MonsterExamine();
 var { buildDrops, groupRows, splitRows, plain } = require_Drops_MonsterExamine();
 var { combatFacts, summary } = require_Facts_MonsterExamine();
-var { canOpen } = require_Access_MonsterExamine();
+var { canOpen, BESTIARY_GROUP_ID } = require_Access_MonsterExamine();
 var lastRequest = /* @__PURE__ */ new WeakMap();
 var viewed = /* @__PURE__ */ new WeakMap();
 var REQUEST_INTERVAL_MS = 500;
 var MAINMODAL_BACKGROUND_SCRIPT = 917;
 var EXPANDED_MODAL_SIZE = -3;
 var CLOSE_ON_INTERFACE_CLOSE_ATTRIBUTE = "interface:close-on-interface-close";
+function hasBestiary(api) {
+  return Boolean(api.core.CustomInterfaceRegistry.get(BESTIARY_GROUP_ID));
+}
 function examine(api, event) {
   const { player, npc } = event;
   if (event.handled || !npc) return;
@@ -1110,6 +1281,10 @@ function show(api, player, npc, definition, dropNpc = npc) {
       { scriptId: 227, args: [Layout.uid(Layout.C.FRAME), plain(definition.getName())] }
     ]
   });
+  const bestiaryAvailable = hasBestiary(api);
+  for (const component of Layout.BESTIARY_COMPONENTS) {
+    sender.sendInterfaceDisplayState(Layout.uid(component), !bestiaryAvailable);
+  }
   sender.sendNpcHeadOnInterface(definition.getId(), Layout.uid(Layout.C.MODEL));
   sender.sendInterfaceAnimation(Layout.uid(Layout.C.MODEL), api.core.CacheDefinitions.getNpc(definition.getId()).idleSeqId ?? -1);
   sender.sendString(summary(npc, definition), Layout.uid(Layout.C.SUMMARY));
@@ -1121,7 +1296,7 @@ function show(api, player, npc, definition, dropNpc = npc) {
   sender.sendString("", Layout.uid(Layout.C.INPUT));
   Layout.DATA_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), Layout.uid(component)));
   viewed.set(player, npcId);
-  api.emitCustomEvent("bestiary:view", { player, npcId });
+  if (bestiaryAvailable) api.emitCustomEvent("bestiary:view", { player, npcId });
 }
 function openDefinition(api, event) {
   const { player, npcId, fromGroupId, location } = event;
@@ -1137,11 +1312,15 @@ function openDefinition(api, event) {
 function navigation(api, event) {
   const { player, buttonId } = event;
   if (event.handled || player.getInterfaceId() !== Layout.GROUP_ID || !canOpen(api.core, player, [Layout.GROUP_ID])) return;
+  const npcId = viewed.get(player);
+  if (npcId === void 0 || !hasBestiary(api)) return;
   const c = buttonId & 65535;
   const name = [Layout.C.BACK, Layout.C.BACK_TEXT].includes(c) ? "bestiary:open" : [Layout.C.FIND, Layout.C.FIND_TEXT].includes(c) ? "bestiary:find" : "bestiary:clear";
-  const request = { player, npcId: viewed.get(player), handled: false };
+  const request = { player, npcId, handled: false };
   api.emitCustomEvent(name, request);
-  if (!request.handled) player.getPacketSender().sendMessage("Bestiary is disabled. Enable it in Ghost Plugins to browse or find creatures.");
+  if (!request.handled && name === "bestiary:find") {
+    player.getPacketSender().sendMessage("The Bestiary has no known spawn locations for this creature.");
+  }
   event.handled = true;
 }
 function forget({ player }) {
@@ -1150,20 +1329,13 @@ function forget({ player }) {
 }
 module.exports = {
   name: "MonsterExamine",
-  category: "@ Ghost Plugins @",
-  description: "Examine attackable NPCs in a native game window with live combat stats and searchable effective drop sources.",
+  category: "Ghostscape Plugin",
+  description: "Right-click a monster and choose Examine to see its combat stats, your estimated hit chance and searchable drop tables.",
   register(api) {
     api.registerCustomInterface(Layout.DEFINITION);
     api.onCustomEvent("world:npc-examine", examine.bind(null, api));
     api.onCustomEvent("monster-examine:open-definition", openDefinition.bind(null, api));
-    api.onInterfaceActionButton([
-      Layout.C.BACK,
-      Layout.C.BACK_TEXT,
-      Layout.C.FIND,
-      Layout.C.FIND_TEXT,
-      Layout.C.CLEAR,
-      Layout.C.CLEAR_TEXT
-    ].map(Layout.uid), navigation.bind(null, api));
+    api.onInterfaceActionButton(Layout.BESTIARY_COMPONENTS.map(Layout.uid), navigation.bind(null, api));
     api.onPlayerLogout(forget);
     api.onPlayerDisconnect(forget);
   },

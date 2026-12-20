@@ -6,6 +6,10 @@ This repository publishes plugins for the [RSPS.app Plugin Hub](https://rsps.app
 
 Each plugin lives in `plugins/<id>/`. Its format-1 ZIP contains `plugin.json` and one CommonJS entry named `<name>.plugin.js` at the ZIP root. The manifest includes the package ID, TSPS plugin name, version and description. The entry exports the same plugin name and a `register(api)` function. ZIPs and their individual files are limited to 1 MiB.
 
+For a plugin maintained in multiple source files, set `source` in the manifest to
+the package-relative entry. The packager bundles those files into the same single
+CommonJS entry. Keep bundled sources and data inside the plugin directory.
+
 ## Publish a release
 
 Set the same new version in the plugin manifest and `catalogue.json`, then open a
