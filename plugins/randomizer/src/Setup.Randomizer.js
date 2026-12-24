@@ -3,7 +3,7 @@
 const Layout = require("./Layout.Randomizer");
 const Run = require("./Run.Randomizer");
 const { getRecipeCatalog } = require("./Recipes.Randomizer");
-const { CHAOS_NAMES, chaosEnabled } = require("./Settings.Randomizer");
+const { CHAOS_NAMES, chaosEnabled, usesChaos, chaosAllowed } = require("./Settings.Randomizer");
 const badge = require("./Badge.Randomizer");
 
 const VIEW = { OVERVIEW: 0, SKILLING: 1, SKILLS: 2, LOOT: 3, CHAOS: 4 };
@@ -32,6 +32,7 @@ const CHAOS = [
 const RECIPE_LOCK = "Recipe chaos includes every supported skill and ignores levels, skill scope and item value. Gathering replaces the original.";
 const NPC_LOCK = "Loot-table chaos supplies eligible monster drops from other monsters' tables.";
 const TREASURE_LOCK = "Treasure chaos includes eligible clue and Barrows rewards and ignores reward tiers.";
+const CHAOS_OFF = "This world does not allow Chaos rules.";
 const SCOPES = [
   ["mixed", "Mixed", "Prefer swaps between skills. Compatible outputs can still swap within a skill."],
   ["cross-skill", "Cross only", "Only swap eligible outputs between different skills."],
@@ -208,7 +209,7 @@ function viewRows(draft) {
           npcLock && treasureLock && "Chaos rules set the rewards for every loot pool."),
       ];
     case VIEW.CHAOS:
-      return CHAOS.map(rule => toggleRow(draft, rule,
+      return CHAOS.map(rule => toggleRow(draft, rule, (!chaosAllowed(api) && CHAOS_OFF) ||
         settings.chaosAll && rule[0] !== "chaosAll" && "True chaos enables this rule.<br><br>" + rule[2]));
     default:
       return overviewRows(draft);
@@ -431,7 +432,8 @@ function enterRunCode(draft) {
     const code = rawCode.trim();
     if (code) {
       const shared = Run.parseSharedRunCode(code);
-      if (shared) {
+      if (shared && usesChaos(shared.settings) && !chaosAllowed(api)) draft.status = CHAOS_OFF;
+      else if (shared) {
         draft.shared = shared;
         navigate(draft, "rules");
       } else draft.status = "Invalid run code. Enter the full code.";
@@ -475,13 +477,14 @@ function start(draft) {
 function close({ player, interfaceId }) {
   const draft = drafts.get(player);
   if (!draft) return;
-  if (!draft.native && interfaceId === Layout.GROUP_ID) queueMicrotask(() => show(draft));
-  if (draft.native && interfaceId === (api.core.MultiChatboxPrompt.OPTIONS_WIDGET_ID >>> 16)) {
-    const prompt = draft.prompt;
-    queueMicrotask(() => {
-      if (draft.prompt === prompt) show(draft);
-    });
-  }
+  const own = draft.native ? api.core.MultiChatboxPrompt.OPTIONS_WIDGET_ID >>> 16 : Layout.GROUP_ID;
+  const prompt = draft.prompt;
+  queueMicrotask(() => {
+    if (drafts.get(player) !== draft) return;
+    if (interfaceId === own) {
+      if (!draft.native || draft.prompt === prompt) show(draft);
+    } else if (!isOpen(draft)) show(draft); // Setup waited for this other window to close.
+  });
 }
 
 function abandon({ player }) {

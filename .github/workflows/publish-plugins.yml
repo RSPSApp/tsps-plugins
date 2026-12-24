@@ -25,8 +25,6 @@ jobs:
       - run: npm ci
       - name: Validate and package catalogue entries
         run: python3 scripts/package-plugin.py --catalogue
-      - name: Verify Randomizer seed and mapping contracts
-        run: node --test plugins/randomizer/test/*.test.cjs
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -34,9 +32,23 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  # Plugin tests run plugin code, so they get no access to the ZIPs that are published.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Verify Randomizer seed and mapping contracts
+        run: node --test plugins/randomizer/test/*.test.cjs
+
   publish:
     if: github.repository == 'RSPSApp/tsps-plugins' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: package
+    needs: [package, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
