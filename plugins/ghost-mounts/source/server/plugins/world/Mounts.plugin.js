@@ -54,6 +54,11 @@ const COMPANION_BURROW_FOLLOW_DISTANCE = 6;
 const COMPANION_AIR_FOLLOW_DISTANCE = 10;
 const COMPANION_PLACEMENT_RADIUS = 6;
 const COMPANION_JOURNEY_RETRY_TIME = 1500;
+const CASTLE_WARS = "Castle Wars"; // The live game's area. Its lobby and waiting rooms have their own names.
+const CASTLE_WARS_REFUSAL = "You can't use a mount in a Castle Wars game.";
+const CLICK_SEARCH_LIMIT = 600; // Flights across a loaded scene need far fewer tiles.
+const LANDING_SEARCH_LIMIT = 2500; // Every tile within 24 of the rider.
+const SEARCH_INTERVAL = 600; // One path search per rider in a game tick.
 const states = new Map();
 const subscribers = new Map();
 const activeStreams = new Set();
@@ -79,16 +84,20 @@ function publicWorld(api, player, permission = states.get(player)?.travelGround)
   const p = tile(player.getLocation());
   return player.isRegistered() && player.getHitpoints() > 0 && !player.getPrivateArea()
     && publicTile(api.core, p, permission)
-    && player.getArea()?.countsAsMainWorld?.() !== false && !api.core.BoatManager?.getBoatAboard(player);
+    && mountArea(player.getArea()) && !api.core.BoatManager?.getBoatAboard(player);
 }
+// A rule of its own: ground riding ignores no-fly zones, and a mount would outrun and hide a Castle Wars flag carrier.
+function inCastleWars(area) { return area?.getName?.() === CASTLE_WARS; }
+function mountArea(area) { return area?.countsAsMainWorld?.() !== false && !inCastleWars(area); }
 function publicTile(core, p, permission) {
   const valid = navigation.valid(p) || permission?.underground && navigation.groundTile(p) &&
     distance(p, permission) <= ARRIVAL_GROUND_RADIUS;
-  return valid && core.AreaManager?.get(new core.Location(p.x, p.y, p.z))?.countsAsMainWorld?.() !== false;
+  return valid && mountArea(core.AreaManager?.get(new core.Location(p.x, p.y, p.z)));
 }
 function refusal(api, player, grounded = false) {
   if (!ready) return "Mount assets are unavailable in this cache.";
   if (states.get(player)?.fall) return "You are still stunned.";
+  if (inCastleWars(player.getArea())) return CASTLE_WARS_REFUSAL;
   if (!publicWorld(api, player)) return "Mounts can only travel on the public ground floor.";
   const p=tile(player.getLocation());
   const permission = grounded ? states.get(player)?.travelGround : undefined;
@@ -103,22 +112,32 @@ function refusal(api, player, grounded = false) {
 
 /** Unknown maps fail closed: RegionManager.getClipping alone returns zero for missing regions. */
 function loaded(core, p) { return core.RegionManager.getRegion(p.x, p.y)?.isLoaded() === true; }
-function canStep(core, from, to, player) {
-  if (from.z !== 0 || to.z !== 0 || distance(from, to) !== 1 || !loaded(core, from) || !loaded(core, to)) return false;
-  const positions = [from, to];
-  if (from.x !== to.x && from.y !== to.y) positions.push({ x:from.x,y:to.y },{ x:to.x,y:from.y });
-  if (positions.some(p => !loaded(core,p) || policy.mode(p.x,p.y,undefined,player) === "deny")) return false;
-  if(positions.some(p=>core.AreaManager?.get(new core.Location(p.x,p.y,0))?.countsAsMainWorld?.()===false))return false;
-  for(const p of positions)for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+function openAir(core, p, player) {
+  if (!loaded(core, p) || policy.mode(p.x, p.y, undefined, player) === "deny" ||
+      !mountArea(core.AreaManager?.get(new core.Location(p.x, p.y, 0)))) return false;
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
     const sample={x:p.x+dx,y:p.y+dy,z:0},height=ceiling?.top(sample);
     if(!loaded(core,sample)||height===null||height>=MAX_FLIGHT_OBSTACLE_HEIGHT)return false;
   }
   return true;
 }
+function canStep(core, from, to, player, open = p => openAir(core, p, player)) {
+  if (from.z !== 0 || to.z !== 0 || distance(from, to) !== 1) return false;
+  const positions = [from, to];
+  if (from.x !== to.x && from.y !== to.y) positions.push({ x:from.x,y:to.y },{ x:to.x,y:from.y });
+  return positions.every(open);
+}
 
 /** Every edge is checked both during planning and again while travelling. */
 function route(core, start, end, player, options) {
-  return navigation.search(start, end, (from, to) => canStep(core, from, to, player), options);
+  // Neighbouring steps share most of their tiles, so check each tile once per search.
+  const tiles = new Map();
+  const open = p => {
+    const key = p.x * 16384 + p.y;
+    if (!tiles.has(key)) tiles.set(key, openAir(core, p, player));
+    return tiles.get(key);
+  };
+  return navigation.search(start, end, (from, to) => canStep(core, from, to, player, open), { limit: CLICK_SEARCH_LIMIT, ...options });
 }
 
 function catalog() { return MOUNTS.map(({palette,whistle,shadowFaces,walkBounds,jumpBounds,...m})=>({ ...m, ...(whistle ? { whistleItemId: whistle.itemId } : {}) })); }
@@ -519,7 +538,7 @@ function landFollower(api, player) {
 
 function whistleLanding(core, destination, player) {
   const { x, y, z } = destination;
-  if (!ready || !navigation.valid(destination) || core.AreaManager?.get(new core.Location(x, y, z))?.countsAsMainWorld?.() === false) return false;
+  if (!ready || !navigation.valid(destination) || !mountArea(core.AreaManager?.get(new core.Location(x, y, z)))) return false;
   // Shipped teleports may land at reviewed walking tiles inside flight exclusions.
   // Only explicitly approved zones at the exact coordinates are ignored; all other restrictions still apply.
   const ignoredZones = REVIEWED_LANDING_ZONES.get(`${x},${y},${z}`);
@@ -552,7 +571,7 @@ function enterRide(api, player, chosen, rotation, initialElevation, started, { d
   api.emitCustomEvent?.("player:world-input",{player,packet:{type:"interaction_stop"},handled:false});
   const p = tile(player.getLocation());
   const state = { owner:player,mount: chosen, riding: true, grounded, path: [], x: p.x * 128 + 64, y: p.y * 128 + 64,
-    expected: p, lastLanding: p, landingHistory: [], launchLanding: p, elevation: initialElevation ?? chosen.flightHeight, rotation, at: started, lastClick: -Infinity, riseAfter:initialElevation===0?started+FLIGHT_TAKEOFF_DELAY:0, takingOff:initialElevation===0,
+    expected: p, lastLanding: p, landingHistory: [], launchLanding: p, elevation: initialElevation ?? chosen.flightHeight, rotation, at: started, lastClick: -Infinity, lastSearch: -Infinity, riseAfter:initialElevation===0?started+FLIGHT_TAKEOFF_DELAY:0, takingOff:initialElevation===0,
     equipment: player.getDisplayedEquipment(), follower: creature, departure, arrival, travelGround: permission };
   if (grounded) {
     state.elevation = 0;
@@ -803,13 +822,16 @@ function mount(api,player,id) {
   const previous=states.get(player);
   const existing=previous?.mount===chosen&&previous.follower?.isRegistered()?previous.follower:null;
   const permission = previous?.mount === chosen ? previous.travelGround : undefined;
-  if (!publicWorld(api, player, permission ?? null)) return;
+  if (!publicWorld(api, player, permission ?? null)) {
+    if (inCastleWars(player.getArea())) tell(player, CASTLE_WARS_REFUSAL);
+    return;
+  }
   if (followJourney.mode(existing)) {tell(player,"Bring your mount back to the ground before riding it.");return;}
   if(previous?.boarding||previous?.landing || travel.isCompanionStaged(existing))return;
   const reason=refusal(api,player,true);
   if(reason){tell(player,reason);return;}
   if(!subscribers.has(player)){tell(player,"Your client does not support mount presentation.");return;}
-  if(previous?.riding){tell(player,"Land before mounting again.");return;}
+  if(previous?.riding){tell(player,`${previous.grounded ? "Dismount" : "Land"} before mounting again.`);return;}
   const p=tile(player.getLocation()),offset=chosen.approachSide==="right"?[1,0]:chosen.approachSide==="rear"?[0,1]:[-1,0];
   const candidates=[];
   if(existing)candidates.push(tile(existing.getLocation()));
@@ -910,6 +932,7 @@ function beginLanding(api,player,state,exit,now=performance.now()){
   const willTurn = !state.grounded && state.rotation !== exit.rotation;
   state.path=[];state.flightEdge=undefined;state.flightSpeeds=undefined;state.flightSpeed=0;
   state.takingOff = false;
+  state.deferredSearch = undefined;
   state.landing={...exit,phase:"lower",progress:0,started:now,fromElevation:state.elevation,
     fromX:state.x,fromY:state.y,fromRotation:state.rotation,turnDuration:willTurn?FLIGHT_LANDING_TURN_DURATION:0,lockGeneration:queue.getBlockMovementGeneration()};
   publish(api,player);return true;
@@ -954,7 +977,16 @@ function flightClickRoute(core, state, end) {
   return path && [...prefix, ...path];
 }
 
+/** A search that comes too soon waits for its turn in tick. A newer request replaces it. */
+function takeSearch(state, now, retry) {
+  const ready = now - state.lastSearch >= SEARCH_INTERVAL;
+  state.deferredSearch = ready ? undefined : retry;
+  if (ready) state.lastSearch = now;
+  return ready;
+}
+
 function setJourney(state, path, now = performance.now(), showDestination = false) {
+  state.deferredSearch = undefined;
   const edge = committedFlightEdge(state);
   state.flightEdge = edge;
   state.path = edge ? [edge.to, ...path] : path;
@@ -967,6 +999,7 @@ function setJourney(state, path, now = performance.now(), showDestination = fals
   state.owner.getMovementQueue().setExternalDestination?.(state, end);
 }
 function stopJourney(player,state){
+  state.deferredSearch = undefined;
   state.path=[];
   state.flightEdge = undefined;
   state.flightSpeeds = undefined;
@@ -1009,6 +1042,9 @@ function replayAfterPlacement(api, player, state, now) {
   deferredReplays.set(pending.packet, pending);
   api.core.dispatchClientMessages?.(player, [pending.packet]);
 }
+function noLandingMessage(state) {
+  return `There is no reachable clear ground to ${state.grounded ? "dismount" : "land"}.`;
+}
 function finishJourney(api,player,state,now){
   if(!state.pending)return;
   const {kind,packet,target,mountId,landingRotation}=state.pending;
@@ -1022,7 +1058,7 @@ function finishJourney(api,player,state,now){
     :landingExit(api.core,state.expected,state,rotation,undefined,kind==="touch-down");
   if(!exit){
     state.pending=null;
-    tell(player,kind==="interaction"?"There is no reachable clear ground near that target.":"There is no reachable clear ground to land.");
+    tell(player,kind==="interaction"?"There is no reachable clear ground near that target.":noLandingMessage(state));
     return;
   }
   beginLanding(api,player,state,exit,now);
@@ -1042,6 +1078,7 @@ function takeOff(api, player, id, now = performance.now()) {
   }
   if (state.groundEdge) {
     state.path = [];
+    state.deferredSearch = undefined;
     state.pending = { kind: "takeoff", mountId: id };
     return true;
   }
@@ -1086,7 +1123,7 @@ function landMounted(api, player, id) {
   return requestLanding(api, player, state, true);
 }
 
-function requestLanding(api, player, state, stayMounted) {
+function requestLanding(api, player, state, stayMounted, now = performance.now()) {
   if (state.landing || ["land", "touch-down"].includes(state.pending?.kind)) return true;
   if (!player.getMovementQueue().getMobility().canMove()) return false;
   const committed = state.groundEdge ?? committedFlightEdge(state);
@@ -1096,19 +1133,23 @@ function requestLanding(api, player, state, stayMounted) {
   const landingRotation = state.grounded ? undefined : state.rotation;
   const findExit = p => landingExit(api.core, p, state, p.rotation ?? landingRotation, undefined, stayMounted);
   const exit = !committed && findExit(anchor);
+  if (!exit && !takeSearch(state, now, at => requestLanding(api, player, state, stayMounted, at))) return true;
   state.pending = { kind: stayMounted ? "touch-down" : "land", landingRotation };
   if (exit) return beginLanding(api, player, state, exit);
   const acceptable = p => !!findExit(p);
-  const path=ridingRoute(api.core,state,anchor,{accept:acceptable,candidate:acceptable});
-  if(!path || !path.length && !committed){state.pending=null;tell(player,'There is no reachable clear ground to land.');return false;}
+  const path=ridingRoute(api.core,state,anchor,{accept:acceptable,candidate:acceptable,
+    ...(!state.grounded && { limit: LANDING_SEARCH_LIMIT })});
+  if(!path || !path.length && !committed){state.pending=null;tell(player,noLandingMessage(state));return false;}
   setJourney(state,path);
   if (path.length) tell(player, state.grounded ? 'Your mount walks to the nearest clear spot.' : 'Your mount flies to the nearest clear landing spot.');
   return true;
 }
-function queueInteraction(api,player,state,packet){
+function queueInteraction(api,player,state,packet,now){
   const target=interactionTarget(api.core,player,packet);
-  if(!target){tell(player,"Land before using that action.");return;}
+  if(!target){tell(player,`${state.grounded ? "Dismount" : "Land"} before using that action.`);return;}
   if(!state.grounded&&!permittedTraversal(api.core,target,undefined,player)){tell(player,"You are attempting to enter a no fly zone.");return;}
+  const request = { ...packet };
+  if (!takeSearch(state, now, at => queueInteraction(api, player, state, request, at))) return;
   const landingRotation = state.grounded ? undefined : state.rotation;
   const path=ridingRoute(api.core,state,target,{
     accept:p=>distance(p,target)<=1&&!!landingExit(api.core,p,state,p.rotation ?? landingRotation,side=>distance(side,target)<=3),
@@ -1213,6 +1254,19 @@ function tickLanding(api,player,state,now){
   b.started=now;b.progress=0;
 }
 
+function moveTo(api, player, state, end, now) {
+  state.pending = null;
+  if (!takeSearch(state, now, at => moveTo(api, player, state, end, at))) return;
+  const path = state.grounded ? ridingRoute(api.core, state, end) : flightClickRoute(api.core, state, end);
+  if (!path || state.grounded && !state.groundEdge && !path.length && !same(state.expected, end)) {
+    stopJourney(player,state);
+    tell(player, "Your mount cannot reach that destination.");
+    return;
+  }
+  // Preserve fine position on a new click so packet floods cannot add movement.
+  setJourney(state,path,now,true);
+}
+
 function input(api, event) {
   const { player, packet } = event, state = states.get(player);
   if (event.handled) return;
@@ -1241,16 +1295,11 @@ function input(api, event) {
     if (now - state.lastClick < 150) return;
     state.lastClick = now;
     const end = { x: packet.worldX, y: packet.worldY, z: 0 };
-    state.pending=null;
-    if(!state.grounded&&navigation.valid(end)&&!permittedTraversal(api.core,end,undefined,player))tell(player,"You are attempting to enter a no fly zone.");
-    const path = state.grounded ? ridingRoute(api.core, state, end) : flightClickRoute(api.core, state, end);
-    if (!path || state.grounded && !state.groundEdge && !path.length && !same(state.expected, end)) {
-      stopJourney(player,state);
-      tell(player, "Your mount cannot reach that destination.");
+    if (!state.grounded && navigation.valid(end) && !permittedTraversal(api.core, end, undefined, player)) {
+      tell(player, "You are attempting to enter a no fly zone.");
       return;
     }
-    // Preserve fine position on a new click so packet floods cannot add movement.
-    setJourney(state,path,now,true);
+    moveTo(api, player, state, end, now);
     return;
   }
   if (packet.type === "interaction_stop") { stopJourney(player,state); event.handled = true; return; }
@@ -1268,7 +1317,7 @@ function input(api, event) {
   if(now-state.lastClick<150||!player.getMovementQueue().getMobility().canMove())return;
   state.lastClick=now;
   // Replay through the ordinary server dispatcher only after travel and a safe landing.
-  queueInteraction(api,player,state,packet);
+  queueInteraction(api,player,state,packet,now);
 }
 function immediateFlightClick(api, request) {
   const { player } = request, state = states.get(player);
@@ -1509,6 +1558,7 @@ function tick(api, now = performance.now()) {
     const elapsed = Math.min(150, Math.max(0, now - state.at)); state.at = now;
     if (!publicWorld(api, player) || !same(tile(player.getLocation()), state.expected)
       || player.getForceMovement()) {
+      if (inCastleWars(player.getArea())) tell(player, CASTLE_WARS_REFUSAL);
       recover(api, player, state); continue;
     }
     if (!state.grounded && !permittedTraversal(api.core,state.expected,undefined,player)) {
@@ -1518,6 +1568,10 @@ function tick(api, now = performance.now()) {
       if (state.groundEdge) recover(api, player, state);
       else stopJourney(player,state);
       continue;
+    }
+    if (state.deferredSearch && now - state.lastSearch >= SEARCH_INTERVAL) {
+      state.deferredSearch(now);
+      if (state.landing) continue;
     }
     if (state.grounded) tickGround(api, player, state, now, elapsed);
     else tickFlight(api, player, state, now, elapsed);
@@ -1953,6 +2007,10 @@ module.exports = {
   members: true,
   description: "Lootable mount whistles, native companions, ground riding, flight and cinematic travel.",
   register(api) {
+    if (typeof api.core?.CacheDefinitions?.registerRigAnimations !== "function") {
+      console.error("[Mounts] Not started. This TSPS server lacks the mount support from https://github.com/RSPSApp/tsps/pull/7776. Install a TSPS build that includes it, then restart the server.");
+      return;
+    }
     native.attach(api,NATIVE_SERVICES);
     api.onCustomEvent('cache-editor:tools',studioTools.contribute);
     api.onCustomEvent('WorldAdmin:tools',studioTools.shortcut);
