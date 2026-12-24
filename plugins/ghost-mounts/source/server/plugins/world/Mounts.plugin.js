@@ -9,6 +9,7 @@ const interactions = require("./mounts/Interactions.Mounts");
 const travel = require("./mounts/Travel.Mounts");
 const flight = require("./mounts/Flight.Mounts");
 const followJourney = require("./mounts/Follow.Mounts");
+const { createSearches } = require("./mounts/Searches.Mounts");
 const burrow = require("./mounts/Burrow.Mounts");
 const DEFAULT_ZONES = require("./data/mount-zones.json");
 const RIDER_POSES = require("./data/mount-rider-poses.json");
@@ -56,13 +57,18 @@ const COMPANION_PLACEMENT_RADIUS = 6;
 const COMPANION_JOURNEY_RETRY_TIME = 1500;
 const CASTLE_WARS = "Castle Wars"; // The live game's area. Its lobby and waiting rooms have their own names.
 const CASTLE_WARS_REFUSAL = "You can't use a mount in a Castle Wars game.";
-const CLICK_SEARCH_LIMIT = 600; // Flights across a loaded scene need far fewer tiles.
+const FLIGHT_SEARCH_LIMIT = 5000; // Enough for flights across a loaded scene, also around no-fly zones and high buildings.
+const GROUND_SEARCH_LIMIT = 1800; // Counts each heading on a tile separately.
 const LANDING_SEARCH_LIMIT = 2500; // Every tile within 24 of the rider.
 const SEARCH_INTERVAL = 600; // One path search per rider in a game tick.
+const SEARCH_ALLOWANCE = 4; // Milliseconds for all riders' searches together, each time the 50 ms timer runs.
+const SEARCH_RESERVE = 12; // Milliseconds saved up while nobody searches, so an ordinary click is answered at once.
+const SEARCH_SLICE = 1; // Milliseconds before the next rider's search has its turn.
 const states = new Map();
 const subscribers = new Map();
 const activeStreams = new Set();
 const deferredReplays = new WeakMap();
+const searches = createSearches({ allowance: SEARCH_ALLOWANCE, reserve: SEARCH_RESERVE, slice: SEARCH_SLICE });
 let timer;
 let ready = false;
 let zonesReady = false, presetsReady = false;
@@ -129,7 +135,7 @@ function canStep(core, from, to, player, open = p => openAir(core, p, player)) {
 }
 
 /** Every edge is checked both during planning and again while travelling. */
-function route(core, start, end, player, options) {
+function flightSearch(core, start, end, player, options) {
   // Neighbouring steps share most of their tiles, so check each tile once per search.
   const tiles = new Map();
   const open = p => {
@@ -137,7 +143,9 @@ function route(core, start, end, player, options) {
     if (!tiles.has(key)) tiles.set(key, openAir(core, p, player));
     return tiles.get(key);
   };
-  return navigation.search(start, end, (from, to) => canStep(core, from, to, player, open), { limit: CLICK_SEARCH_LIMIT, ...options });
+  const stop = options ? undefined : navigation.stopDistance(end, open);
+  return { stop, ...navigation.createSearch(start, end, (from, to) => canStep(core, from, to, player, open),
+    { limit: FLIGHT_SEARCH_LIMIT, accept: p => distance(p, end) <= stop, ...options }) };
 }
 
 function catalog() { return MOUNTS.map(({palette,whistle,shadowFaces,walkBounds,jumpBounds,...m})=>({ ...m, ...(whistle ? { whistleItemId: whistle.itemId } : {}) })); }
@@ -394,6 +402,7 @@ function dismount(api, player, follower = true) {
     state.riding = false;
     if (state.suppressedRetaliation) player.removeFlag?.(NO_RETALIATE);
     state.path = [];
+    state.search = undefined;
     state.groundEdge = undefined;
     state.pending = null;
     player.getMovementQueue().setExternalMovement(false);
@@ -932,7 +941,7 @@ function beginLanding(api,player,state,exit,now=performance.now()){
   const willTurn = !state.grounded && state.rotation !== exit.rotation;
   state.path=[];state.flightEdge=undefined;state.flightSpeeds=undefined;state.flightSpeed=0;
   state.takingOff = false;
-  state.deferredSearch = undefined;
+  state.search = undefined;
   state.landing={...exit,phase:"lower",progress:0,started:now,fromElevation:state.elevation,
     fromX:state.x,fromY:state.y,fromRotation:state.rotation,turnDuration:willTurn?FLIGHT_LANDING_TURN_DURATION:0,lockGeneration:queue.getBlockMovementGeneration()};
   publish(api,player);return true;
@@ -949,17 +958,25 @@ function committedFlightEdge(state) {
   return { from, to, heading: flight.heading(to.x - from.x, to.y - from.y), moving: false };
 }
 
-function ridingRoute(core, state, end, options) {
-  if (!state.grounded) return route(core, committedFlightEdge(state)?.to ?? state.expected, end, state.owner, options);
-  const start = state.groundEdge?.to ?? { ...state.expected, rotation: state.rotation };
-  return groundQuery(state).route(start, end, options);
+/**
+ * A search from where the rider can next change course. Without options it is for a click on the ground: it ends as near
+ * to that tile as a mount can stop, and `stop` is that distance.
+ */
+function ridingSearch(core, state, end, options) {
+  if (!state.grounded) {
+    const start = committedFlightEdge(state)?.to ?? state.expected;
+    return { start, ...flightSearch(core, start, end, state.owner, options) };
+  }
+  const start = state.groundEdge?.to ?? { ...state.expected, rotation: state.rotation }, query = groundQuery(state);
+  const stop = options ? undefined : navigation.stopDistance(end, query.fits);
+  return { start, stop, ...query.plan(start, end, { limit: GROUND_SEARCH_LIMIT, accept: p => distance(p, end) <= stop, ...options }) };
 }
 
-function flightClickRoute(core, state, end) {
+function flightClickSearch(core, state, end) {
   const edge = committedFlightEdge(state);
-  if (!edge || !state.flightSpeed) return ridingRoute(core, state, end);
+  if (!edge || !state.flightSpeed) return ridingSearch(core, state, end);
   const requestedHeading = flight.heading(end.x - edge.to.x, end.y - edge.to.y);
-  if (same(end, edge.to) || Math.abs(flight.angleDelta(edge.heading, requestedHeading)) < 768) return ridingRoute(core, state, end);
+  if (same(end, edge.to) || Math.abs(flight.angleDelta(edge.heading, requestedHeading)) < 768) return ridingSearch(core, state, end);
 
   // Keep enough of the existing checked straight path to brake before a reversal.
   // The following edges still pass the normal flight checks when traversed.
@@ -973,20 +990,53 @@ function flightClickRoute(core, state, end) {
     from = to;
     available += 128;
   }
-  const path = route(core, from, end, state.owner);
-  return path && [...prefix, ...path];
+  return { start: from, prefix, ...flightSearch(core, from, end, state.owner) };
 }
 
-/** A search that comes too soon waits for its turn in tick. A newer request replaces it. */
-function takeSearch(state, now, retry) {
-  const ready = now - state.lastSearch >= SEARCH_INTERVAL;
-  state.deferredSearch = ready ? undefined : retry;
-  if (ready) state.lastSearch = now;
-  return ready;
+function canSearch(api, state) {
+  const player = state.owner;
+  return states.get(player) === state && state.riding && !state.landing && !state.fall && !travel.has(player) &&
+    publicWorld(api, player) && same(tile(player.getLocation()), state.expected) &&
+    !player.getForceMovement() && player.getMovementQueue().getMobility().canMove();
+}
+/**
+ * Queues a path search for this rider in place of an earlier one. `begin` runs when its turn comes and returns the
+ * search, or nothing if none is needed. `done` gets the path, or null, and the search.
+ * Until its first turn the rider keeps to the current journey. One that needs more turns stops where the search starts.
+ */
+function requestSearch(api, state, now, { begin, done, ...request }) {
+  let search, held = false;
+  const job = { ...request, rider: state.owner, readyAt: state.lastSearch + SEARCH_INTERVAL,
+    usable: () => state.search === job,
+    advance(at, until) {
+      if (!canSearch(api, state)) { state.search = undefined; return true; }
+      if (!search) {
+        state.lastSearch = at;
+        search = begin(at);
+        if (!search) { if (state.search === job) state.search = undefined; return true; }
+      }
+      if (search.run && !search.run(until)) {
+        if (!held) {
+          held = true;
+          state.pending = null;
+          setJourney(state, search.prefix ?? [], at);
+          state.search = job;
+        }
+        return false;
+      }
+      // What is left of the way to the tile where the search started.
+      const ahead = held ? state.path.slice(committedFlightEdge(state) ? 1 : 0) : search.prefix ?? [];
+      const path = search.path?.();
+      state.search = undefined;
+      done(path && [...ahead, ...path], search, at);
+      return true;
+    } };
+  state.search = job;
+  searches.add(job, now);
 }
 
 function setJourney(state, path, now = performance.now(), showDestination = false) {
-  state.deferredSearch = undefined;
+  state.search = undefined;
   const edge = committedFlightEdge(state);
   state.flightEdge = edge;
   state.path = edge ? [edge.to, ...path] : path;
@@ -999,7 +1049,7 @@ function setJourney(state, path, now = performance.now(), showDestination = fals
   state.owner.getMovementQueue().setExternalDestination?.(state, end);
 }
 function stopJourney(player,state){
-  state.deferredSearch = undefined;
+  state.search = undefined;
   state.path=[];
   state.flightEdge = undefined;
   state.flightSpeeds = undefined;
@@ -1078,7 +1128,7 @@ function takeOff(api, player, id, now = performance.now()) {
   }
   if (state.groundEdge) {
     state.path = [];
-    state.deferredSearch = undefined;
+    state.search = undefined;
     state.pending = { kind: "takeoff", mountId: id };
     return true;
   }
@@ -1124,40 +1174,60 @@ function landMounted(api, player, id) {
 }
 
 function requestLanding(api, player, state, stayMounted, now = performance.now()) {
-  if (state.landing || ["land", "touch-down"].includes(state.pending?.kind)) return true;
+  if (state.landing || state.search?.landing || ["land", "touch-down"].includes(state.pending?.kind)) return true;
   if (!player.getMovementQueue().getMobility().canMove()) return false;
-  const committed = state.groundEdge ?? committedFlightEdge(state);
-  const anchor = committed?.to ?? state.expected;
-  // Ground edges retain their actual arrival heading. A flying mount can turn in
-  // the air to the heading that was checked for the grounded body.
-  const landingRotation = state.grounded ? undefined : state.rotation;
+  let landingRotation;
   const findExit = p => landingExit(api.core, p, state, p.rotation ?? landingRotation, undefined, stayMounted);
-  const exit = !committed && findExit(anchor);
-  if (!exit && !takeSearch(state, now, at => requestLanding(api, player, state, stayMounted, at))) return true;
-  state.pending = { kind: stayMounted ? "touch-down" : "land", landingRotation };
-  if (exit) return beginLanding(api, player, state, exit);
-  const acceptable = p => !!findExit(p);
-  const path=ridingRoute(api.core,state,anchor,{accept:acceptable,candidate:acceptable,
-    ...(!state.grounded && { limit: LANDING_SEARCH_LIMIT })});
-  if(!path || !path.length && !committed){state.pending=null;tell(player,noLandingMessage(state));return false;}
-  setJourney(state,path);
-  if (path.length) tell(player, state.grounded ? 'Your mount walks to the nearest clear spot.' : 'Your mount flies to the nearest clear landing spot.');
+  // Lands here if there is room, else returns the tile to search from.
+  const landHere = at => {
+    const committed = state.groundEdge ?? committedFlightEdge(state);
+    // Ground edges retain their actual arrival heading. A flying mount can turn in
+    // the air to the heading that was checked for the grounded body.
+    landingRotation = state.grounded ? undefined : state.rotation;
+    const anchor = committed?.to ?? state.expected;
+    const exit = !committed && findExit(anchor);
+    if (!exit) return anchor;
+    beginLanding(api, player, state, exit, at);
+  };
+  if (!landHere(now)) return true;
+  requestSearch(api, state, now, { landing: true,
+    begin(at) {
+      const anchor = landHere(at), acceptable = p => !!findExit(p);
+      return anchor && ridingSearch(api.core, state, anchor, { accept: acceptable, candidate: acceptable,
+        ...(!state.grounded && { limit: LANDING_SEARCH_LIMIT }) });
+    },
+    done(path, search, at) {
+      if (!path) { state.pending = null; tell(player, noLandingMessage(state)); return; }
+      state.pending = { kind: stayMounted ? "touch-down" : "land", landingRotation };
+      setJourney(state, path, at);
+      if (path.length) tell(player, state.grounded ? 'Your mount walks to the nearest clear spot.' : 'Your mount flies to the nearest clear landing spot.');
+    } });
   return true;
 }
 function queueInteraction(api,player,state,packet,now){
-  const target=interactionTarget(api.core,player,packet);
-  if(!target){tell(player,`${state.grounded ? "Dismount" : "Land"} before using that action.`);return;}
-  if(!state.grounded&&!permittedTraversal(api.core,target,undefined,player)){tell(player,"You are attempting to enter a no fly zone.");return;}
   const request = { ...packet };
-  if (!takeSearch(state, now, at => queueInteraction(api, player, state, request, at))) return;
-  const landingRotation = state.grounded ? undefined : state.rotation;
-  const path=ridingRoute(api.core,state,target,{
-    accept:p=>distance(p,target)<=1&&!!landingExit(api.core,p,state,p.rotation ?? landingRotation,side=>distance(side,target)<=3),
-    candidate:()=>false,
-  });
-  if(!path){tell(player,"There is no reachable clear ground near that target.");return;}
-  state.pending={kind:"interaction",packet:{...packet},target,landingRotation,requiresFlightClearance:!state.grounded};setJourney(state,path);
-  if(!isMoving(state))finishJourney(api,player,state,state.at);
+  const findTarget = () => {
+    const target=interactionTarget(api.core,player,request);
+    if(!target)tell(player,`${state.grounded ? "Dismount" : "Land"} before using that action.`);
+    else if(!state.grounded&&!permittedTraversal(api.core,target,undefined,player))tell(player,"You are attempting to enter a no fly zone.");
+    else return target;
+  };
+  let target = findTarget(), landingRotation;
+  if (!target) return;
+  requestSearch(api, state, now, {
+    begin() {
+      target = findTarget();
+      landingRotation = state.grounded ? undefined : state.rotation;
+      return target && ridingSearch(api.core, state, target, {
+        accept:p=>distance(p,target)<=1&&!!landingExit(api.core,p,state,p.rotation ?? landingRotation,side=>distance(side,target)<=3),
+        candidate:()=>false,
+      });
+    },
+    done(path) {
+      if(!path){tell(player,"There is no reachable clear ground near that target.");return;}
+      state.pending={kind:"interaction",packet:request,target,landingRotation,requiresFlightClearance:!state.grounded};setJourney(state,path);
+      if(!isMoving(state))finishJourney(api,player,state,state.at);
+    } });
 }
 
 function touchDown(api, player, state, landing, now) {
@@ -1256,15 +1326,20 @@ function tickLanding(api,player,state,now){
 
 function moveTo(api, player, state, end, now) {
   state.pending = null;
-  if (!takeSearch(state, now, at => moveTo(api, player, state, end, at))) return;
-  const path = state.grounded ? ridingRoute(api.core, state, end) : flightClickRoute(api.core, state, end);
-  if (!path || state.grounded && !state.groundEdge && !path.length && !same(state.expected, end)) {
-    stopJourney(player,state);
-    tell(player, "Your mount cannot reach that destination.");
-    return;
-  }
-  // Preserve fine position on a new click so packet floods cannot add movement.
-  setJourney(state,path,now,true);
+  // Another click on the same tile leaves its search to finish.
+  if (state.search?.end && same(state.search.end, end)) return;
+  requestSearch(api, state, now, { end,
+    begin: () => state.grounded ? ridingSearch(api.core, state, end) : flightClickSearch(api.core, state, end),
+    done(path, { start, stop }, at) {
+      if (!path || !path.length && !state.groundEdge && !committedFlightEdge(state) && !same(state.expected, end)) {
+        stopJourney(player,state);
+        tell(player, "Your mount cannot reach that destination.");
+        return;
+      }
+      if (distance(path.at(-1) ?? start, end) > stop) tell(player, "Your mount can't reach that place, so it goes as near as it can.");
+      // Preserve fine position on a new click so packet floods cannot add movement.
+      setJourney(state,path,at,true);
+    } });
 }
 
 function input(api, event) {
@@ -1546,6 +1621,7 @@ function tick(api, now = performance.now()) {
     canCompanionBurrow: (_core, p, stage, player) => ready && ground.query(stage.mount, { permission: stage.permission, rider: false, player }).stand(p, stage.corridor.rotation),
     startArrival: startWhistleArrival, finishArrival: finishWhistleArrival });
   followJourney.tick(api, now, FOLLOW_RULES);
+  searches.refill(now);
   for (const [player, state] of states) {
     if (travel.has(player) && !travel.awaitingBoarding(player)) continue;
     if (state.fall) {
@@ -1568,10 +1644,6 @@ function tick(api, now = performance.now()) {
       if (state.groundEdge) recover(api, player, state);
       else stopJourney(player,state);
       continue;
-    }
-    if (state.deferredSearch && now - state.lastSearch >= SEARCH_INTERVAL) {
-      state.deferredSearch(now);
-      if (state.landing) continue;
     }
     if (state.grounded) tickGround(api, player, state, now, elapsed);
     else tickFlight(api, player, state, now, elapsed);
@@ -1977,6 +2049,7 @@ function shutdown(api) {
   travel.shutdown();
   subscribers.clear();
   activeStreams.clear();
+  searches.clear();
   policy=compile();hasCompletedQuest=undefined;zoneFile=undefined;zoneStamp="";
   ceiling=undefined;ground=undefined;
   presetFile=undefined;presetStamp="";rejectedPresetStamp="";
@@ -2043,6 +2116,6 @@ module.exports = {
     api.registerCommand("dismount", landCommand.bind(null, api), api.core.PlayerRights.OWNER, "Developer: test mount landing");
     api.registerCommand("mountdismiss", dismissCommand.bind(null, api), api.core.PlayerRights.OWNER, "Developer: remove mount companion");
   },
-  _test: { MOUNTS, canStep, route, tick, receive, input, mount, startFlight, takeOff, landMounted, landFollower, dismount, requestDismount, summon, native, startup, shutdown, states, subscribers, sync,
+  _test: { MOUNTS, canStep, flightSearch, searches, tick, receive, input, mount, startFlight, takeOff, landMounted, landFollower, dismount, requestDismount, summon, native, startup, shutdown, states, subscribers, sync,
     setPolicy:document=>{policy=compile(document, hasCompletedQuest);},clearance,landable,whistleLanding },
 };

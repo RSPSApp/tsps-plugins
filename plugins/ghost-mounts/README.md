@@ -21,7 +21,7 @@ Version 2.0.4 only changes the server plugin, so it keeps using the 2.0.3 compan
 
 No-fly zones stop flying, not ground riding. A live Castle Wars game is a separate rule: you cannot call, ride or fly a mount there, and entering the game while mounted takes you off it. The lobby is not affected.
 
-A click in a no-fly zone is refused and does not change your current flight. Each rider gets one path search per game tick; a newer click waits for the next one.
+A click in a no-fly zone is refused and does not change your current flight. Each rider gets one path search per game tick; a newer click waits for the next one. All riders' searches share a small part of each tick, so a hard one takes several turns and the mount stops for a moment before it moves on. When a place can't be reached, the mount goes as near as it can and you get a message.
 
 ## Mount Studio
 
