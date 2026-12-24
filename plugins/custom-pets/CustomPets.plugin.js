@@ -86,6 +86,19 @@ function tradeable(itemId) {
   return core.ItemDefinition?.forId?.(itemId)?.isPlayerTradeable?.() === true;
 }
 
+/**
+ * A pet Probita gives back has no alchemy value and no shop buys it, whatever item it's based on. A custom
+ * item starts with its base item's values; what a shop asks for the pet stays as it's set.
+ */
+function removeValue(itemId) {
+  Object.assign(core.ItemDefinition.forId(itemId), { highAlch: 0, lowAlch: 0, alchable: false, sellable: false });
+}
+
+/** "shop:can-sell": a shop that takes back its own stock takes no such pet either. */
+function refuseSale(request) {
+  if (pets.some((pet) => pet.itemId === request.itemId) && !tradeable(request.itemId)) request.sellable = false;
+}
+
 /** Every problem with one row, against the cache and custom-items.json. */
 function problemsOf(row, index, { npcCount, customItems, seenItems, seenNpcs, modelsDirectory }) {
   const where = `${FILE} pets[${index}]`;
@@ -216,7 +229,10 @@ function load(coreApi, {
     custom: { name: row.name.trim(), lines: row.lines.slice(), chathead: row.chathead !== undefined },
   }));
   for (const pet of pets) {
-    if (!tradeable(pet.itemId)) continue;
+    if (!tradeable(pet.itemId)) {
+      removeValue(pet.itemId);
+      continue;
+    }
     log.warn?.(`[custom-pets] item ${pet.itemId} (${pet.custom.name}) can be traded, so Probita won't give it back; add "itemDef": { "tradeable": false } to it in custom-items.json`);
   }
   if (pets.length) log.log?.(`[custom-pets] loaded ${pets.length} custom pet(s)`);
@@ -316,6 +332,7 @@ module.exports = {
     core = pluginApi.core;
     api.onCustomEvent("pets:extensions", addPets);
     api.onCustomEvent("pets:interact", talk);
+    api.onCustomEvent("shop:can-sell", refuseSale);
     api.onCustomEvent("npc-dialogue:menu", probitaMenu);
     api.onCustomEvent("npc-dialogue:choice", probitaChoice);
   },

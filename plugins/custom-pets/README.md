@@ -28,6 +28,8 @@ Add them to the item's own `objType` and `itemDef` if it has those already. With
 `"tradeable": false` the pet still works, but Probita won't give it back: a player could trade
 each one away and reclaim another. The server log names any such item at startup.
 
+A pet Probita can give back has no alchemy value and shops don't buy it, whatever item it's based on.
+
 Then add a row to `custom-pets.json`:
 
 ```json
