@@ -8,7 +8,9 @@
  *
  * - npcId: the NPC whose look the pet takes (its models, recolours, idle and walk animations).
  * - itemId: the pet's item, a row of custom-items.json. Its objType.inventoryActions must be
- *   [null, null, null, null, "Drop"] (as a real pet item's): Drop summons the pet.
+ *   [null, null, null, null, "Drop"] (as a real pet item's): Drop summons the pet. Its itemDef must
+ *   have "tradeable": false, as real pets can't be traded: Probita won't give back a pet whose item
+ *   can be, or each one traded away could be reclaimed.
  * - name: the follower's name.
  * - scale: its size, in percent of the NPC's (default 100).
  * - lines: what it says when talked to, one picked at random each time.
@@ -77,6 +79,11 @@ function read(directory) {
   const document = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!document || !Array.isArray(document.pets)) throw new Error(`${FILE}: expected { "version": 1, "pets": [...] }`);
   return document.pets;
+}
+
+/** Whether players can trade the pet's item: such a pet can't be reclaimed, or it could be copied. */
+function tradeable(itemId) {
+  return core.ItemDefinition?.forId?.(itemId)?.isPlayerTradeable?.() === true;
 }
 
 /** Every problem with one row, against the cache and custom-items.json. */
@@ -208,6 +215,10 @@ function load(coreApi, {
     dialogue: -1,
     custom: { name: row.name.trim(), lines: row.lines.slice(), chathead: row.chathead !== undefined },
   }));
+  for (const pet of pets) {
+    if (!tradeable(pet.itemId)) continue;
+    log.warn?.(`[custom-pets] item ${pet.itemId} (${pet.custom.name}) can be traded, so Probita won't give it back; add "itemDef": { "tradeable": false } to it in custom-items.json`);
+  }
   if (pets.length) log.log?.(`[custom-pets] loaded ${pets.length} custom pet(s)`);
   return pets;
 }
@@ -229,12 +240,16 @@ function talk(request) {
   request.handled = true;
 }
 
-/** The custom pets the player owns but has nowhere: not following, carried, banked, housed or in a grave. */
+/** The custom pets the player owns but has nowhere: not following, carried, banked, housed, in a grave or kept by an item-retrieval NPC. */
 function lostPets(player) {
   const owned = new Set(services.getOwnedPetItems(player));
   const storage = { player, grave: null, office: [] };
   api.emitCustomEvent("gravestones:state", storage);
-  const stored = [...(storage.grave?.items ?? []), ...(storage.office ?? [])];
+  // What an item-retrieval NPC keeps after a death (Zulrah, Vorkath, ...) is still theirs to collect.
+  const retrieval = { player, items: [] };
+  api.emitCustomEvent("item-retrieval:items", retrieval);
+  const stored = [...(storage.grave?.items ?? []), ...(storage.office ?? []),
+    ...retrieval.items.map((entry) => entry && { id: entry.itemId, amount: entry.amount })];
   return pets.filter((pet) => owned.has(pet.itemId) && !services.holdsPetItem(player, pet.itemId)
     && !stored.some((entry) => entry && entry.id === pet.itemId && entry.amount > 0));
 }
@@ -251,7 +266,8 @@ function probitaMenu(notice) {
 
 /** Gives back every lost custom pet there is room for. */
 function reclaimAll(player) {
-  const lost = lostPets(player);
+  const missing = lostPets(player);
+  const lost = missing.filter((pet) => !tradeable(pet.itemId));
   const inventory = player.getInventory();
   const given = [];
   for (const pet of lost) {
@@ -263,7 +279,8 @@ function reclaimAll(player) {
   for (const pet of given) player.sendMessage(`You reclaim your ${pet.custom.name}.`);
   const left = lost.length - given.length;
   let reply;
-  if (lost.length === 0) reply = "You haven't lost any of your custom pets. They're all safe with you!";
+  if (lost.length === 0 && missing.length > 0) reply = "I can't give back a pet that can be traded away.";
+  else if (lost.length === 0) reply = "You haven't lost any of your custom pets. They're all safe with you!";
   else if (left === 0) reply = given.length === 1 ? "Here you go, your pet is back with you." : "Here you go, all your pets are back with you.";
   else reply = `I've given you what you have room for. Come back with ${left === 1 ? "a free inventory space" : `${left} free inventory spaces`} for the rest.`;
   return { given, left, reply };

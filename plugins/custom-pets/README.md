@@ -16,12 +16,17 @@ definitions.
 ## Defining a pet
 
 Each pet needs a custom item of its own in `server/data/definitions/custom-items.json`: the item
-it's summoned from. Give that item's `objType` these options, as a real pet item has (Drop
-summons the pet):
+it's summoned from. Give it these, as a real pet item has: Drop summons the pet, and players
+can't trade it.
 
 ```json
-"inventoryActions": [null, null, null, null, "Drop"]
+"objType": { "inventoryActions": [null, null, null, null, "Drop"] },
+"itemDef": { "tradeable": false }
 ```
+
+Add them to the item's own `objType` and `itemDef` if it has those already. Without
+`"tradeable": false` the pet still works, but Probita won't give it back: a player could trade
+each one away and reclaim another. The server log names any such item at startup.
 
 Then add a row to `custom-pets.json`:
 
@@ -62,7 +67,8 @@ Then add a row to `custom-pets.json`:
   expressions are animations for human heads.
 - **Probita:** her own window lists only the game's 72 pets, so she gets an extra option,
   "Can I reclaim my custom pets?". It gives back every custom pet you own but no longer have
-  anywhere (following, carried, banked, in a house or in a grave), one free inventory space each.
+  anywhere (following, carried, banked, in a house, in a grave or kept by an item-retrieval NPC
+  such as Zulrah's), one free inventory space each.
 
 A row with a problem loads no custom pets, with every problem logged under `[custom-pets]`.
 Problems include an item that isn't in `custom-items.json` or lacks Drop, an empty name or
