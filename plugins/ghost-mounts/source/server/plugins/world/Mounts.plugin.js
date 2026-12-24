@@ -258,11 +258,11 @@ function* follow(api, player, state) {
   if (state.riding || state.boarding || state.follower?.isRegistered() || !publicWorld(api, player)
     || currentPet(api, player)?.isRegistered?.()) return;
   const p = tile(player.getLocation());
-  const standing = groundQuery(state, false);
-  const destination = standing.canLeave(p, 0) ? { ...p, rotation: 0 }
-    : yield* summonTile(p, state.mount, state.travelGround, player);
+  // On open ground it comes back where its owner stands. Only a search for another place can be out of date by its end.
+  const here = groundQuery(state, false).canLeave(p, 0);
+  const destination = here ? { ...p, rotation: 0 } : yield* summonTile(p, state.mount, state.travelGround, player);
   if (!destination || states.get(player) !== state || !publicWorld(api, player) || currentPet(api, player)?.isRegistered?.() ||
-      !companionFits(state, destination)) return;
+      !here && !companionFits(state, destination)) return;
   const npc = api.spawnNpc({ id: state.mount.groundId, ...destination, wanderRadius: 0, owner: player });
   if (!npc) return;
   npc.setPet(true);npc.setMovementSteps?.(2);
@@ -928,6 +928,7 @@ function boardable(api,player,id) {
     return;
   }
   if (followJourney.mode(existing)) {tell(player,"Bring your mount back to the ground before riding it.");return;}
+  if (followJourney.mode(previous?.follower)) {tell(player,"Land your other mount before riding this one.");return;}
   if(previous?.boarding||previous?.landing || travel.isCompanionStaged(existing))return;
   const reason=refusal(api,player,true);
   if(reason){tell(player,reason);return;}
