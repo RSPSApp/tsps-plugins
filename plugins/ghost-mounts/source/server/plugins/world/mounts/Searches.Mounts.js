@@ -13,7 +13,7 @@ const HALF_LIFE = 5000; // Milliseconds after which search time counts half.
  */
 function createSearches({ allowance, reserve, slice }) {
   const jobs = new Set(), usage = new WeakMap();
-  let left = reserve;
+  let left = reserve, running = false;
   function used(rider, now) {
     const past = usage.get(rider);
     return past ? past.time * .5 ** (Math.max(0, now - past.at) / HALF_LIFE) : 0;
@@ -28,6 +28,11 @@ function createSearches({ allowance, reserve, slice }) {
     return best;
   }
   function run(now) {
+    if (running) return; // A job that adds another one. The loop below gets to it.
+    running = true;
+    try { work(now); } finally { running = false; }
+  }
+  function work(now) {
     while (left > 0) {
       const job = next(now);
       if (!job) return;
@@ -50,4 +55,21 @@ function createSearches({ allowance, reserve, slice }) {
   };
 }
 
-module.exports = { createSearches };
+/**
+ * A job's `advance` for `steps`, a generator that yields each path search it needs and goes on once that is done, or
+ * yields nothing where others may have a turn. `done` gets what it returns.
+ */
+function inTurns(steps, done) {
+  let search;
+  return (now, until) => {
+    for (;;) {
+      if (search && !search.run(until)) return false;
+      const step = steps.next(search);
+      if (step.done) { done(step.value, now); return true; }
+      search = step.value;
+      if (!search && performance.now() >= until) return false;
+    }
+  };
+}
+
+module.exports = { createSearches, inTurns };

@@ -303,12 +303,6 @@ function createGround(core, { allowed, traversalAllowed = allowed, headroom }) {
       });
     }
 
-    function route(start, end, options) {
-      const search = plan(start, end, options);
-      search?.run();
-      return search?.path() ?? null;
-    }
-
     function clearsBody(anchor, target, rotation, margin) {
       if (!walking) return false;
       const angle = rotation * rsAngle, c = Math.cos(angle), s = Math.sin(angle);
@@ -322,7 +316,7 @@ function createGround(core, { allowed, traversalAllowed = allowed, headroom }) {
       return stand(p, rotation) && DIRECTIONS.some(([dx, dy]) =>
         cachedEdge({ ...p, rotation }, point(p.x + dx, p.y + dy)));
     }
-    return { stand, fits, canLeave, clearsBody, edge, plan, route };
+    return { stand, fits, canLeave, clearsBody, edge, plan };
   }
 
   return { query };
