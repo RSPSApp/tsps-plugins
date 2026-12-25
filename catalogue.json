@@ -92,6 +92,14 @@
             "category": "@ Ghost Plugins @",
             "version": "1.0.0",
             "description": "Account-bound recipe, gathering, and loot swaps with shareable seeds and optional Chaos rules. Requires TSPS account mode and reward hooks."
+        },
+        {
+            "id": "character-classes",
+            "name": "Character Classes",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Offer new accounts a permanent combat or skilling specialization, or the standard Adventurer experience. Requires the TSPS account and gameplay hooks."
         }
     ]
 }
