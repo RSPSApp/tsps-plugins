@@ -31,7 +31,7 @@
             "name": "Skilling Contracts",
             "author": "Luka",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Adds daily, weekly, and monthly skilling contracts, with contract pass XP and satchel rewards. Player-local resets require Luka's TSPS fork client."
         },
         {
@@ -47,7 +47,7 @@
             "name": "Auto-Skill",
             "author": "Luka",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Automates supported skilling, combat, and bank trips on your TSPS server. Fork-specific activities and desktop notifications require matching TSPS integrations."
         },
         {
