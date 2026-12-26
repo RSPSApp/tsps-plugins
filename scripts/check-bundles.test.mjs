@@ -208,6 +208,52 @@ test("a changed hash of a listed plugin passes with a notice for a maintainer", 
   }
 });
 
+test("the notice compares with the committed lists", async t => {
+  const { root, plugin, write, commit } = repository(t);
+  const list = (code, reason) => write(LIST, JSON.stringify({ a: { reason, sha256: hash(code) } }));
+  const notices = async () => (await checkAll(root)).results.filter(({ notice }) => notice).map(({ id }) => id);
+  list(MINIFIED, "Source to follow.");
+  commit();
+  const changed = `${MINIFIED}run();\n`;
+  plugin("a", changed);
+  list(changed, "Source to follow.");
+  commit();
+  list(changed, "Other text.");
+  assert.deepEqual(await notices(), ["a"]);
+  git(root, "checkout", "-q", "--", LIST);
+  write("README.md", "an unrelated change\n");
+  commit();
+  assert.deepEqual(await notices(), [], "only the change itself is pointed out");
+});
+
+test("a pull request that drops a name and restores it fails before the merge", async t => {
+  const { root, list, write, commit } = repository(t);
+  list("a", "b", "c");
+  commit();
+  git(root, "checkout", "-qb", "change");
+  write(LIST, "{}");
+  commit();
+  list("a", "b", "c");
+  commit();
+  git(root, "checkout", "-q", "main");
+  write("other.md", "main moved on\n");
+  commit();
+  git(root, "merge", "-q", "--no-ff", "--no-edit", "change");
+  const problems = await outcome(root);
+  assert.deepEqual(Object.keys(problems), ["a", "b", "c"]);
+  assert.match(problems.a, /in one commit, or squash/);
+});
+
+test("an earlier list that is not an object is skipped", async t => {
+  const { root, list, write, commit } = repository(t);
+  for (const text of [null, "null", "[]", "broken"]) {
+    if (text !== null) { write(LIST, text); commit(); }
+    list("a", "b", "c");
+    commit();
+  }
+  assert.deepEqual(await outcome(root), {});
+});
+
 test("without the history the comparison is reported as skipped, and fails in CI", async t => {
   const { root, list, commit } = repository(t);
   const scripts = fileURLToPath(new URL(".", import.meta.url));

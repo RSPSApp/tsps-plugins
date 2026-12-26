@@ -101,40 +101,49 @@ export async function checkPlugin(id, directory, exception) {
 }
 
 /**
- * The exceptions list as committed so far, newest first, following the main line of history. In a pull
- * request's merge commit and on main that line is main itself, whichever way the pull request was merged.
+ * The committed versions of the exceptions list, newest first. `main` follows the first-parent line, which
+ * is main itself for a pull request's merge commit and after any kind of merge. `branch` has the versions
+ * that a merge commit brings in, because a rebase merge puts each of them on main.
  * Throws when the history can't be read.
  */
 function listHistory(root) {
-  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  if (git("rev-parse", "--show-prefix").trim()) throw new Error("this folder is not the top of a Git repository");
-  if (git("rev-parse", "--is-shallow-repository").trim() !== "false") throw new Error("the Git history is incomplete");
-  const head = git("rev-parse", "HEAD").trim();
-  const versions = [];
-  for (const commit of git("log", "--first-parent", "--format=%H", "HEAD", "--", EXCEPTIONS).split("\n").filter(Boolean)) {
-    if (!git("ls-tree", "--name-only", commit, "--", EXCEPTIONS).trim()) continue;
+  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  if (git("rev-parse", "--show-prefix")) throw new Error("this folder is not the top of a Git repository");
+  if (git("rev-parse", "--is-shallow-repository") !== "false") throw new Error("the Git history is incomplete");
+  const read = commit => {
+    if (!git("ls-tree", "--name-only", commit, "--", EXCEPTIONS)) return null;
+    const text = git("show", `${commit}:${EXCEPTIONS}`);
     try {
-      versions.push({ isHead: commit === head, list: JSON.parse(git("show", `${commit}:${EXCEPTIONS}`)) });
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error; // An unreadable list never allowed anything.
+      return JSON.parse(text);
+    } catch {
+      return null;
     }
-  }
-  return versions;
+  };
+  // A version that is missing or not an object never allowed anything, so it is left out.
+  const versions = (...range) => git("log", "--format=%H", ...range, "--", EXCEPTIONS).split("\n").filter(Boolean)
+    .map(commit => ({ commit, list: read(commit) }))
+    .filter(({ list }) => list && typeof list === "object" && !Array.isArray(list));
+
+  const [head, first, second] = git("rev-list", "--parents", "--max-count=1", "HEAD").split(" ");
+  const main = versions("--first-parent", head);
+  return {
+    main: main.map(({ list }) => list),
+    branch: second ? versions("--full-history", `${first}..${second}`).map(({ list }) => list) : [],
+    // The list in HEAD, and the one before it if HEAD changed it.
+    recent: main.slice(0, main[0]?.commit === head ? 2 : 1).map(({ list }) => list),
+  };
 }
 
 /** Checks every plugin. `skipped` says why the exceptions list could not be compared with its earlier versions. */
 export async function checkAll(root) {
   const exceptions = JSON.parse(readText(join(root, EXCEPTIONS)));
-  let versions = [];
+  let history = { main: [], branch: [], recent: [] };
   let skipped = null;
   try {
-    versions = listHistory(root);
+    history = listHistory(root);
   } catch (error) {
     skipped = (error.stderr || error.message).trim();
   }
-  // The list before this change: before the last commit, or before edits that are not committed yet.
-  const edited = JSON.stringify(versions[0]?.list) !== JSON.stringify(exceptions);
-  const previous = versions.find(({ isHead }) => edited || !isHead)?.list ?? {};
   const ids = readdirSync(join(root, "plugins"), { withFileTypes: true })
     .filter(item => !item.isFile()).map(item => item.name);
   const results = [];
@@ -142,14 +151,18 @@ export async function checkAll(root) {
     const exception = Object.hasOwn(exceptions, id) ? exceptions[id] : undefined;
     const result = { id, exempt: Boolean(exception), problem: null, notice: null };
     results.push(result);
-    if (exception && versions.some(({ list }) => !Object.hasOwn(list, id))) {
+    const missingIn = lists => exception && lists.some(list => !Object.hasOwn(list, id));
+    if (missingIn(history.main)) {
       // One earlier version without the name is enough, so a name that was removed can't come back either.
       result.problem = `${EXCEPTIONS} is closed to new names. Remove it from the list and add the plugin's source.`;
+    } else if (missingIn(history.branch)) {
+      result.problem = `an earlier commit of this branch has no such name in ${EXCEPTIONS}, and a rebase merge would ` +
+        "then close the list to it. Put the list right in one commit, or squash the branch.";
     } else if (!ids.includes(id)) {
       result.problem = `there is no such plugin, so remove it from ${EXCEPTIONS}.`;
     } else {
       result.problem = await checkPlugin(id, join(root, "plugins", id), exception);
-      if (exception && Object.hasOwn(previous, id) && previous[id].sha256 !== exception.sha256) {
+      if (exception && history.recent.some(list => list[id]?.sha256 !== exception.sha256)) {
         result.notice = "its accepted entry changed without source. A maintainer should look at this change.";
       }
     }
