@@ -1,0 +1,120 @@
+[
+  {
+    "id": "of-fletchcraft", "name": "of Fletchcraft", "type": "suffix",
+    "families": ["ranged"], "weaponTypes": ["SHORTBOW", "LONGBOW", "CROSSBOW", "KARILS_CROSSBOW", "BALLISTA"], "weight": 60,
+    "effects": [],
+    "mechanic": { "kind": "preserve-ammo", "chance": 8, "summary": "Chance to save ammunition",
+      "lines": ["8% chance to save a shot's ammo (ammo slot only)."] }
+  },
+  {
+    "id": "glyphbound", "name": "Glyphbound", "type": "prefix",
+    "families": ["magic"], "weight": 65, "effects": [],
+    "mechanic": { "kind": "preserve-runes", "chance": 8, "summary": "Chance to save combat runes",
+      "lines": ["8% chance to cast an offensive spell without spending runes."] }
+  },
+  {
+    "id": "adder-tipped", "name": "Adder-tipped", "type": "prefix",
+    "families": ["melee", "ranged"], "weight": 45, "effects": [],
+    "mechanic": { "kind": "poison", "chance": 16, "severity": 10, "cooldownTicks": 12, "summary": "Poison monsters you hit",
+      "lines": ["16% chance to poison a monster you hit.", "Poison starts at 2 damage.", "12-tick cooldown."] }
+  },
+  {
+    "id": "of-foul-blood", "name": "of Foul Blood", "type": "suffix",
+    "families": ["melee", "ranged", "magic"], "weight": 2, "effects": [],
+    "mechanic": { "kind": "poison", "curse": true, "chance": 12, "severity": 10, "cooldownTicks": 20,
+      "summary": "Your hits can poison you", "lines": ["12% chance to poison yourself when you hit a monster.", "Poison starts at 2 damage.", "20-tick cooldown."] }
+  },
+  {
+    "id": "of-the-poultice", "name": "of the Poultice", "type": "suffix",
+    "families": ["armour"], "weight": 45, "effects": [],
+    "mechanic": { "kind": "poison-resist", "chance": 20, "summary": "Chance to block poison",
+      "lines": ["20% chance to block poison. Venom bypasses it."] }
+  },
+  {
+    "id": "misfiring", "name": "Misfiring", "type": "prefix",
+    "families": ["ranged", "magic"], "weight": 6, "power": "greater", "effects": [],
+    "mechanic": { "kind": "misfire", "curse": true, "chance": 8, "summary": "Accurate opening hits may miss",
+      "lines": ["8% chance to turn an accurate opening hit against a monster into a miss."] }
+  },
+  {
+    "id": "of-the-long-road", "name": "of the Long Road", "type": "suffix",
+    "families": ["armour"], "weight": 60, "effects": [{ "stat": "run-drain-percent", "min": -8, "max": -6 }]
+  },
+  {
+    "id": "burdensome", "name": "Burdensome", "type": "prefix",
+    "families": ["armour"], "weight": 5, "effects": [{ "stat": "run-drain-percent", "min": 10, "max": 14 }]
+  },
+  {
+    "id": "of-spiritual-decay", "name": "of Spiritual Decay", "type": "suffix",
+    "families": ["armour"], "weight": 6, "power": "greater", "effects": [{ "stat": "prayer-drain-percent", "min": 10, "max": 15 }]
+  },
+  {
+    "id": "spellwarded", "name": "Spellwarded", "type": "prefix",
+    "families": ["armour"], "weight": 40, "power": "greater", "rareFavored": true,
+    "effects": [{ "stat": "magic-damage-taken-percent", "min": -4, "max": -3 }]
+  },
+  {
+    "id": "of-fractures", "name": "of Fractures", "type": "suffix",
+    "families": ["armour"], "weight": 5, "effects": [{ "stat": "melee-damage-taken-percent", "min": 6, "max": 8 }]
+  },
+  {
+    "id": "of-misfortune", "name": "of Misfortune", "type": "suffix",
+    "families": ["armour"], "weight": 6, "effects": [{ "stat": "rare-find-percent", "value": -25 }]
+  },
+  {
+    "id": "of-rime", "name": "of Rime", "type": "suffix",
+    "families": ["magic"], "weight": 36, "power": "greater", "rareFavored": true, "effects": [],
+    "mechanic": { "kind": "bind", "chance": 10, "ticks": 3, "cooldownTicks": 24, "summary": "Bind monsters you hit",
+      "lines": ["10% chance to bind a monster you hit for up to 3 ticks.", "Non-boss monsters outside instances only.", "24-tick cooldown."] }
+  },
+  {
+    "id": "sundering", "name": "Sundering", "type": "prefix",
+    "families": ["melee"], "weight": 22, "power": "exceptional", "rareFavored": true,
+    "effects": [{ "stat": "incoming-damage-percent", "value": 2 }],
+    "mechanic": { "kind": "sunder", "chance": 7, "percent": 6, "cap": 4, "cost": { "resource": "prayer", "amount": 4 }, "cooldownTicks": 24,
+      "summary": "Lower a monster's Defence",
+      "lines": ["7% chance to lower Defence when you hit a monster.", "Lowers Defence to 6% below base (up to 4 levels).", "Non-boss monsters outside instances only.", "24-tick cooldown."],
+      "drawbacks": ["Costs 4 Prayer per successful drain."] }
+  },
+  {
+    "id": "of-borrowed-fury", "name": "of Borrowed Fury", "type": "suffix",
+    "families": ["melee", "ranged", "magic"], "weight": 22, "power": "exceptional", "rareFavored": true, "effects": [],
+    "mechanic": { "kind": "reap", "resource": "special", "amount": 5, "minimumTargetHp": 80, "cooldownTicks": 75,
+      "summary": "Kills restore special energy",
+      "lines": ["A kill with a regular attack restores 5% special energy.", "Non-boss monsters with 80+ max HP outside instances.", "75-tick cooldown."] }
+  },
+  {
+    "id": "of-the-thaw", "name": "of the Thaw", "type": "suffix",
+    "families": ["armour"], "weight": 48, "effects": [],
+    "mechanic": { "kind": "bind-resist", "percent": 20, "summary": "Shorter binds and freezes",
+      "lines": ["Monster binds and freezes last 20% less time.", "Rounded to the nearest tick (minimum 1)."] }
+  },
+  {
+    "id": "frostbitten", "name": "Frostbitten", "type": "prefix",
+    "families": ["armour"], "weight": 5, "effects": [],
+    "mechanic": { "kind": "bind-resist", "curse": true, "percent": -25, "summary": "Longer binds and freezes",
+      "lines": ["Monster binds and freezes last 25% longer.", "Rounded to the nearest tick."] }
+  },
+  {
+    "id": "brittle-struck", "name": "Brittle", "type": "prefix",
+    "families": ["armour"], "weight": 6, "power": "greater", "effects": [],
+    "mechanic": { "kind": "brittle", "curse": true, "chance": 12, "percent": 15, "cap": 4, "cooldownTicks": 12,
+      "summary": "Monster hits can hurt more",
+      "lines": ["12% chance to take 15% more damage when a monster hits you (up to +4).", "12-tick cooldown."] }
+  },
+  {
+    "id": "enfeebling", "name": "Enfeebling", "type": "prefix",
+    "families": ["magic"], "weight": 39, "power": "greater", "rareFavored": true, "effects": [],
+    "mechanic": { "kind": "weaken", "chance": 16, "percent": 6, "cap": 4, "cooldownTicks": 18,
+      "summary": "Lower a monster's Attack",
+      "lines": ["16% chance to lower Attack when you hit a monster.", "Lowers Attack to 6% below base (up to 4 levels).", "Non-boss monsters outside instances only.", "18-tick cooldown."] }
+  },
+  {
+    "id": "of-repentance", "name": "of Repentance", "type": "suffix",
+    "families": ["melee"], "weight": 29, "power": "greater", "rareFavored": true, "effects": [],
+    "mechanic": { "kind": "repentance", "threshold": 25, "percent": 30, "cap": 6, "cooldownTicks": 14,
+      "cost": { "resource": "prayer", "amount": 2 }, "summary": "Hit harder when your HP is low",
+      "lines": ["+30% hit damage against monsters (max +6).", "Your HP must be 25% or lower.", "14-tick cooldown."],
+      "drawbacks": ["Costs 2 Prayer per trigger."] }
+  }
+]

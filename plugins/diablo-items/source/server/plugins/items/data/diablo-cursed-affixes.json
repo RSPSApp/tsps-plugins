@@ -1,0 +1,167 @@
+[
+  {
+    "id": "broken",
+    "name": "Broken",
+    "type": "prefix",
+    "weight": 5,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "melee-strength", "min": -3, "max": -2 },
+      { "stat": "melee-accuracy", "min": -5, "max": -3 }
+    ]
+  },
+  {
+    "id": "rusty",
+    "name": "Rusty",
+    "type": "prefix",
+    "weight": 6,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "melee-accuracy", "min": -5, "max": -3 },
+      { "stat": "melee-defence", "min": -3, "max": -1 }
+    ]
+  },
+  {
+    "id": "warped",
+    "name": "Warped",
+    "type": "prefix",
+    "weight": 5,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-strength", "min": -2, "max": -1 },
+      { "stat": "ranged-defence", "min": -3, "max": -1 }
+    ]
+  },
+  {
+    "id": "frayed",
+    "name": "Frayed",
+    "type": "prefix",
+    "weight": 6,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-accuracy", "min": -4, "max": -2 },
+      { "stat": "melee-defence", "min": -3, "max": -1 }
+    ]
+  },
+  {
+    "id": "ashtouched",
+    "name": "Ashtouched",
+    "type": "prefix",
+    "weight": 5,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-accuracy", "min": -5, "max": -3 },
+      { "stat": "melee-defence", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "lightless",
+    "name": "Lightless",
+    "type": "prefix",
+    "weight": 5,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-damage", "value": -1 },
+      { "stat": "prayer", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "split",
+    "name": "Split",
+    "type": "prefix",
+    "weight": 6,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "melee-defence", "min": -7, "max": -4 },
+      { "stat": "ranged-defence", "min": -3, "max": -1 }
+    ]
+  },
+  {
+    "id": "hollow",
+    "name": "Hollow",
+    "type": "prefix",
+    "weight": 6,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "magic-defence", "min": -5, "max": -3 },
+      { "stat": "prayer", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "suffering",
+    "name": "of Suffering",
+    "type": "suffix",
+    "weight": 5,
+    "families": ["melee", "ranged", "magic", "armour"],
+    "effects": [
+      { "stat": "incoming-damage-percent", "min": 1, "max": 2 },
+      { "stat": "all-defence", "min": -3, "max": -1 }
+    ]
+  },
+  {
+    "id": "backlash",
+    "name": "of Backlash",
+    "type": "suffix",
+    "weight": 5,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "damage-percent", "min": -2, "max": -1 },
+      { "stat": "melee-defence", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "stray-shots",
+    "name": "of Stray Shots",
+    "type": "suffix",
+    "weight": 5,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-accuracy", "min": -5, "max": -3 },
+      { "stat": "ranged-strength", "value": -1 }
+    ]
+  },
+  {
+    "id": "mana-starvation",
+    "name": "of Mana Starvation",
+    "type": "suffix",
+    "weight": 4,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-damage", "min": -2, "max": -1 },
+      { "stat": "damage-percent", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "spellblight",
+    "name": "of Spellblight",
+    "type": "suffix",
+    "weight": 5,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-accuracy", "min": -4, "max": -3 },
+      { "stat": "ranged-defence", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "lead",
+    "name": "of Lead",
+    "type": "suffix",
+    "weight": 5,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "run-restore-percent", "min": -8, "max": -5 },
+      { "stat": "incoming-damage-percent", "value": 1 }
+    ]
+  },
+  {
+    "id": "crumbling",
+    "name": "of Crumbling",
+    "type": "suffix",
+    "weight": 6,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "melee-defence", "min": -6, "max": -3 },
+      { "stat": "magic-defence", "min": -3, "max": -1 }
+    ]
+  }
+]

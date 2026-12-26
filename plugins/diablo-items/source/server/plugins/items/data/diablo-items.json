@@ -1,0 +1,2106 @@
+{
+  "affixes": [
+    {
+      "id": "brutal",
+      "name": "Brutal",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "savage",
+      "name": "Savage",
+      "type": "prefix",
+      "weight": 32,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 3,
+          "max": 4
+        },
+        {
+          "stat": "melee-defence",
+          "min": -8,
+          "max": -4
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "piercing",
+      "name": "Piercing",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "stab-accuracy",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "keen",
+      "name": "Keen",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "slash-accuracy",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "crushing",
+      "name": "Crushing",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "crush-accuracy",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "deadly",
+      "name": "Deadly",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "precise",
+      "name": "Precise",
+      "type": "prefix",
+      "weight": 65,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "arcane",
+      "name": "Arcane",
+      "type": "prefix",
+      "weight": 40,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "mystic",
+      "name": "Mystic",
+      "type": "prefix",
+      "weight": 100,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "stalwart",
+      "name": "Stalwart",
+      "type": "prefix",
+      "weight": 65,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "defiant",
+      "name": "Defiant",
+      "type": "prefix",
+      "weight": 40,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "might",
+      "name": "of Might",
+      "type": "suffix",
+      "weight": 60,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "precision",
+      "name": "of Precision",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-accuracy",
+          "min": 2,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "marksmanship",
+      "name": "of Marksmanship",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": 2,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "sorcery",
+      "name": "of Sorcery",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 2,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "devotion",
+      "name": "of Devotion",
+      "type": "suffix",
+      "weight": 60,
+      "families": [
+        "melee",
+        "ranged",
+        "magic",
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "prayer",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "fortitude",
+      "name": "of Fortitude",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "warding",
+      "name": "of Warding",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "magic-defence",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "deflection",
+      "name": "of Deflection",
+      "type": "suffix",
+      "weight": 100,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-defence",
+          "min": 3,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "balanced-v2",
+      "name": "Balanced",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-accuracy",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "reckless-v2",
+      "name": "Reckless",
+      "type": "prefix",
+      "weight": 28,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "melee-accuracy",
+          "min": -9,
+          "max": -5
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "duelling-v2",
+      "name": "Duelling",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-accuracy",
+          "min": 4,
+          "max": 6
+        },
+        {
+          "stat": "melee-defence",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "serrated-v2",
+      "name": "Serrated",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "slash-accuracy",
+          "min": 5,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "lancing-v2",
+      "name": "Lancing",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "stab-accuracy",
+          "min": 5,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "pulverising-v2",
+      "name": "Pulverising",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "crush-accuracy",
+          "min": 5,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "relentless",
+      "name": "Relentless",
+      "type": "prefix",
+      "weight": 8,
+      "power": "exceptional",
+      "rareFavored": true,
+      "families": [
+        "melee",
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "attack-ticks",
+          "min": -1,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "colossal",
+      "name": "Colossal",
+      "type": "prefix",
+      "weight": 16,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 4,
+          "max": 5
+        },
+        {
+          "stat": "attack-ticks",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "vampiric",
+      "name": "Vampiric",
+      "type": "prefix",
+      "weight": 25,
+      "families": [
+        "melee",
+        "ranged",
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "lifesteal-bp",
+          "min": 50,
+          "max": 125
+        },
+        {
+          "stat": "all-accuracy",
+          "min": -6,
+          "max": -3
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "bloodbound",
+      "name": "Bloodbound",
+      "type": "prefix",
+      "weight": 18,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "lifesteal-bp",
+          "min": 75,
+          "max": 150
+        },
+        {
+          "stat": "melee-strength",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "stat": "prayer",
+          "min": -3,
+          "max": -2
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "tempered-v2",
+      "name": "Tempered",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "overdrawn",
+      "name": "Overdrawn",
+      "type": "prefix",
+      "weight": 26,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "ranged-accuracy",
+          "min": -8,
+          "max": -4
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "farsighted-v2",
+      "name": "Farsighted",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "run-restore-percent",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "fleet-v2",
+      "name": "Fleet",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "run-restore-percent",
+          "min": 7,
+          "max": 11
+        }
+      ]
+    },
+    {
+      "id": "hunters-v2",
+      "name": "Hunter's",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "stat": "run-restore-percent",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "volatile",
+      "name": "Volatile",
+      "type": "prefix",
+      "weight": 27,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "stat": "magic-accuracy",
+          "min": -9,
+          "max": -5
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "focused-v2",
+      "name": "Focused",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 5,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "occult",
+      "name": "Occult",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "stat": "prayer",
+          "min": -3,
+          "max": -2
+        }
+      ]
+    },
+    {
+      "id": "spellbound-v2",
+      "name": "Spellbound",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "prayer",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "ascetic-v2",
+      "name": "Ascetic",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "prayer",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "stat": "run-restore-percent",
+          "min": 3,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "reinforced",
+      "name": "Reinforced",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "all-accuracy",
+          "min": -5,
+          "max": -2
+        }
+      ]
+    },
+    {
+      "id": "bulwark-v2",
+      "name": "Bulwark",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "insulated-v2",
+      "name": "Insulated",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "magic-defence",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "evasive-v2",
+      "name": "Evasive",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-defence",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "pilgrims-v2",
+      "name": "Pilgrim's",
+      "type": "prefix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "run-restore-percent",
+          "min": 6,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "stalagmite",
+      "name": "Stalagmite",
+      "type": "prefix",
+      "weight": 18,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "incoming-damage-percent",
+          "min": -1,
+          "max": -1
+        },
+        {
+          "stat": "all-accuracy",
+          "min": -5,
+          "max": -3
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "fervour",
+      "name": "of Fervour",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 2,
+          "max": 3
+        },
+        {
+          "stat": "melee-accuracy",
+          "min": -6,
+          "max": -3
+        }
+      ]
+    },
+    {
+      "id": "duellist-v2",
+      "name": "of the Duellist",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-accuracy",
+          "min": 5,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "giants",
+      "name": "of Giants",
+      "type": "suffix",
+      "weight": 30,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "all-defence",
+          "min": -10,
+          "max": -6
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "leeching",
+      "name": "of Leeching",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "melee",
+        "ranged",
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "lifesteal-bp",
+          "min": 50,
+          "max": 75
+        },
+        {
+          "stat": "damage-percent",
+          "min": -3,
+          "max": -2
+        }
+      ]
+    },
+    {
+      "id": "sacrifice",
+      "name": "of Sacrifice",
+      "type": "suffix",
+      "weight": 23,
+      "families": [
+        "melee",
+        "ranged",
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "damage-percent",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "min": 2,
+          "max": 3
+        }
+      ],
+      "rareFavored": true
+    },
+    {
+      "id": "frailty",
+      "name": "of Frailty",
+      "type": "suffix",
+      "weight": 7,
+      "families": [
+        "melee",
+        "ranged",
+        "magic",
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": -12,
+          "max": -6
+        }
+      ]
+    },
+    {
+      "id": "doubt",
+      "name": "of Doubt",
+      "type": "suffix",
+      "weight": 7,
+      "families": [
+        "melee",
+        "ranged",
+        "magic",
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-accuracy",
+          "min": -8,
+          "max": -4
+        }
+      ]
+    },
+    {
+      "id": "privation",
+      "name": "of Privation",
+      "type": "suffix",
+      "weight": 7,
+      "families": [
+        "melee",
+        "ranged",
+        "magic",
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "prayer",
+          "min": -3,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "burden",
+      "name": "of Burden",
+      "type": "suffix",
+      "weight": 7,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "run-restore-percent",
+          "min": -15,
+          "max": -5
+        }
+      ]
+    },
+    {
+      "id": "discipline-v2",
+      "name": "of Discipline",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "prayer",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "stat": "all-defence",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "bastion",
+      "name": "of the Bastion",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "stat": "melee-strength",
+          "min": -1,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "dunes",
+      "name": "of the Dunes",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-defence",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "stat": "magic-defence",
+          "min": -6,
+          "max": -3
+        }
+      ]
+    },
+    {
+      "id": "mists",
+      "name": "of Mists",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "magic-defence",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "stat": "ranged-defence",
+          "min": -6,
+          "max": -3
+        }
+      ]
+    },
+    {
+      "id": "resolve",
+      "name": "of Resolve",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "stat": "prayer",
+          "min": -2,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "exile-v2",
+      "name": "of Exile",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "run-restore-percent",
+          "min": 5,
+          "max": 7
+        },
+        {
+          "stat": "magic-defence",
+          "min": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "quiet-v2",
+      "name": "of Quiet",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "melee-defence",
+          "min": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "ruin",
+      "name": "of Ruin",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "stat": "all-defence",
+          "min": -7,
+          "max": -4
+        }
+      ]
+    },
+    {
+      "id": "trance",
+      "name": "of Trance",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-accuracy",
+          "min": 4,
+          "max": 8
+        },
+        {
+          "stat": "prayer",
+          "min": -2,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "pursuit-v2",
+      "name": "of Pursuit",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "stat": "ranged-accuracy",
+          "min": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "falcon-v2",
+      "name": "of the Falcon",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": 4,
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "reckoning",
+      "name": "of Reckoning",
+      "type": "suffix",
+      "weight": 35,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "min": 2,
+          "max": 3
+        },
+        {
+          "stat": "ranged-accuracy",
+          "min": -6,
+          "max": -3
+        }
+      ]
+    },
+    {
+      "id": "cracked",
+      "name": "Cracked",
+      "type": "prefix",
+      "weight": 7,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": -10,
+          "max": -5
+        }
+      ]
+    },
+    {
+      "id": "blunted",
+      "name": "Blunted",
+      "type": "prefix",
+      "weight": 7,
+      "families": [
+        "melee"
+      ],
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": -3,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "wayward",
+      "name": "Wayward",
+      "type": "prefix",
+      "weight": 7,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": -8,
+          "max": -4
+        }
+      ]
+    },
+    {
+      "id": "faded",
+      "name": "Faded",
+      "type": "prefix",
+      "weight": 7,
+      "families": [
+        "magic"
+      ],
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "min": -2,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "sluggish",
+      "name": "Sluggish",
+      "type": "prefix",
+      "weight": 7,
+      "families": [
+        "melee",
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "attack-ticks",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "stout",
+      "name": "Stout",
+      "type": "prefix",
+      "weight": 70,
+      "families": [
+        "armour"
+      ],
+      "effects": [
+        {
+          "stat": "melee-defence",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "steady",
+      "name": "Steady",
+      "type": "prefix",
+      "weight": 70,
+      "families": [
+        "ranged"
+      ],
+      "effects": [
+        {
+          "stat": "ranged-accuracy",
+          "min": 2,
+          "max": 4
+        }
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "id": "dawncleaver-reforged",
+      "name": "Dawncleaver",
+      "families": [
+        "melee"
+      ],
+      "weight": 65,
+      "effects": [
+        {
+          "stat": "melee-strength",
+          "min": 5,
+          "max": 6
+        },
+        {
+          "stat": "melee-accuracy",
+          "min": 8,
+          "max": 12
+        },
+        {
+          "stat": "prayer",
+          "min": 2,
+          "max": 3
+        },
+        {
+          "stat": "magic-defence",
+          "min": -8,
+          "max": -6
+        }
+      ]
+    },
+    {
+      "id": "wraith-needle-reforged",
+      "name": "Wraith Needle",
+      "families": [
+        "ranged"
+      ],
+      "weight": 35,
+      "effects": [
+        {
+          "stat": "attack-ticks",
+          "value": -1
+        },
+        {
+          "stat": "lifesteal-bp",
+          "min": 150,
+          "max": 200
+        },
+        {
+          "stat": "run-restore-percent",
+          "min": 20,
+          "max": 30
+        },
+        {
+          "stat": "ranged-defence",
+          "min": -8,
+          "max": -6
+        }
+      ],
+      "power": "greater"
+    },
+    {
+      "id": "stillwater",
+      "name": "Stillwater",
+      "families": [
+        "magic"
+      ],
+      "weight": 64,
+      "effects": [
+        {
+          "stat": "magic-damage",
+          "value": 4
+        },
+        {
+          "stat": "magic-accuracy",
+          "min": 10,
+          "max": 14
+        },
+        {
+          "stat": "prayer",
+          "value": -3
+        },
+        {
+          "stat": "magic-defence",
+          "min": 5,
+          "max": 8
+        }
+      ],
+      "legacyRollCount": 3,
+      "power": "greater"
+    },
+    {
+      "id": "vigilguard",
+      "name": "Vigilguard",
+      "families": [
+        "armour"
+      ],
+      "weight": 75,
+      "effects": [
+        {
+          "stat": "all-defence",
+          "min": 13,
+          "max": 16
+        },
+        {
+          "stat": "melee-strength",
+          "value": -2
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "value": -1
+        },
+        {
+          "stat": "prayer",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "legacyRollCount": 2
+    },
+    {
+      "id": "pilgrims-remnant",
+      "name": "Pilgrim's Remnant",
+      "families": [
+        "armour"
+      ],
+      "weight": 72,
+      "effects": [
+        {
+          "stat": "prayer",
+          "min": 3,
+          "max": 4
+        },
+        {
+          "stat": "run-restore-percent",
+          "min": 40,
+          "max": 46
+        },
+        {
+          "stat": "all-accuracy",
+          "value": -5
+        },
+        {
+          "stat": "magic-defence",
+          "min": 8,
+          "max": 12
+        }
+      ],
+      "legacyRollCount": 3
+    },
+    {
+      "id": "ashen-executioner-reforged",
+      "name": "K'ril's Headsman",
+      "families": [
+        "melee"
+      ],
+      "weight": 44,
+      "effects": [
+        {
+          "stat": "damage-percent",
+          "min": 4,
+          "max": 5
+        },
+        {
+          "stat": "lifesteal-bp",
+          "min": 140,
+          "max": 170
+        },
+        {
+          "stat": "melee-accuracy",
+          "min": 8,
+          "max": 12
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "value": 3
+        }
+      ],
+      "power": "greater"
+    },
+    {
+      "id": "glass-arrow",
+      "name": "Glass Arrow",
+      "families": [
+        "ranged"
+      ],
+      "weight": 44,
+      "effects": [
+        {
+          "stat": "ranged-strength",
+          "value": 6
+        },
+        {
+          "stat": "all-defence",
+          "min": -14,
+          "max": -12
+        },
+        {
+          "stat": "damage-percent",
+          "min": 4,
+          "max": 5
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "value": 2
+        }
+      ],
+      "legacyRollCount": 2,
+      "power": "greater"
+    },
+    {
+      "id": "hollow-star-reforged",
+      "name": "Hollow Star",
+      "families": [
+        "magic"
+      ],
+      "weight": 45,
+      "effects": [
+        {
+          "stat": "lifesteal-bp",
+          "min": 175,
+          "max": 200
+        },
+        {
+          "stat": "magic-damage",
+          "value": 3
+        },
+        {
+          "stat": "magic-accuracy",
+          "min": 8,
+          "max": 12
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "value": 2
+        }
+      ],
+      "power": "greater"
+    },
+    {
+      "id": "oathbreaker",
+      "name": "Viggora's Betrayal",
+      "families": [
+        "melee"
+      ],
+      "weight": 40,
+      "effects": [
+        {
+          "stat": "damage-percent",
+          "min": 5,
+          "max": 6
+        },
+        {
+          "stat": "prayer",
+          "value": -4
+        },
+        {
+          "stat": "incoming-damage-percent",
+          "value": 2
+        },
+        {
+          "stat": "melee-strength",
+          "min": 4,
+          "max": 5
+        }
+      ],
+      "legacyRollCount": 3,
+      "power": "greater"
+    }
+  ],
+  "sets": [
+    {
+      "id": "sigons-guard",
+      "name": "Kinshra Bulwark",
+      "style": "melee",
+      "weight": 100,
+      "pieces": [
+        {
+          "id": "head",
+          "name": "Fortress Helm",
+          "slot": 0,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "name": "Fortress Plate",
+          "slot": 4,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "legs",
+          "name": "Rampart Platelegs",
+          "slot": 7,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "hands",
+          "name": "Rampart Gauntlets",
+          "slot": 9,
+          "effects": [
+            {
+              "stat": "melee-accuracy",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "feet",
+          "name": "Sentry Boots",
+          "slot": 10,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "shield",
+          "name": "Fortress Kiteshield",
+          "slot": 5,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 2
+            }
+          ]
+        }
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 4
+            },
+            {
+              "stat": "magic-accuracy",
+              "value": -2
+            }
+          ]
+        },
+        {
+          "pieces": 4,
+          "effects": [
+            {
+              "stat": "melee-defence",
+              "value": 10
+            },
+            {
+              "stat": "ranged-defence",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "pieces": 6,
+          "effects": [
+            {
+              "stat": "melee-strength",
+              "value": 4
+            },
+            {
+              "stat": "melee-defence",
+              "value": 14
+            },
+            {
+              "stat": "ranged-defence",
+              "value": 10
+            },
+            {
+              "stat": "incoming-damage-percent",
+              "value": -2
+            },
+            {
+              "stat": "prayer",
+              "value": -2
+            }
+          ],
+          "mechanic": {
+            "kind": "thorns",
+            "rank": 3,
+            "percent": 25,
+            "cap": 4,
+            "cooldownTicks": 8,
+            "summary": "Reflects part of a monster's hit",
+            "lines": [
+              "Reflect 25% of damage taken to the attacker (max 4).",
+              "Non-boss monsters outside instances only.",
+              "8-tick cooldown."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ashen-covenant",
+      "name": "Uzer Flamekeepers",
+      "style": "magic",
+      "weight": 100,
+      "pieces": [
+        {
+          "id": "weapon",
+          "name": "Brand",
+          "slot": 3,
+          "families": [
+            "magic"
+          ],
+          "effects": [
+            {
+              "stat": "magic-accuracy",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "name": "Vestment",
+          "slot": 4,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "legs",
+          "name": "Cinders",
+          "slot": 7,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            {
+              "stat": "magic-accuracy",
+              "value": 5
+            },
+            {
+              "stat": "melee-defence",
+              "value": -5
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            {
+              "stat": "magic-accuracy",
+              "value": 9
+            },
+            {
+              "stat": "magic-damage",
+              "value": 4
+            },
+            {
+              "stat": "damage-percent",
+              "value": 3
+            },
+            {
+              "stat": "prayer",
+              "value": -3
+            }
+          ]
+        }
+      ],
+      "power": "greater"
+    },
+    {
+      "id": "bloodletters-oath",
+      "name": "Ver Sinhaza Blood Oath",
+      "style": "melee",
+      "weight": 100,
+      "pieces": [
+        {
+          "id": "weapon",
+          "name": "Edge",
+          "slot": 3,
+          "families": [
+            "melee"
+          ],
+          "effects": [
+            {
+              "stat": "melee-accuracy",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "hands",
+          "name": "Grasp",
+          "slot": 9,
+          "effects": [
+            {
+              "stat": "melee-accuracy",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "amulet",
+          "name": "Pledge",
+          "slot": 2,
+          "effects": [
+            {
+              "stat": "melee-accuracy",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            {
+              "stat": "lifesteal-bp",
+              "value": 75
+            },
+            {
+              "stat": "all-defence",
+              "value": -5
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            {
+              "stat": "melee-strength",
+              "value": 5
+            },
+            {
+              "stat": "melee-accuracy",
+              "value": 8
+            },
+            {
+              "stat": "lifesteal-bp",
+              "value": 75
+            },
+            {
+              "stat": "prayer",
+              "value": -2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wayfarers-kit",
+      "name": "Hunter Guild Wayfarers",
+      "style": "ranged",
+      "weight": 100,
+      "pieces": [
+        {
+          "id": "head",
+          "name": "Hood",
+          "slot": 0,
+          "effects": [
+            {
+              "stat": "ranged-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "name": "Mantle",
+          "slot": 4,
+          "effects": [
+            {
+              "stat": "ranged-defence",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "legs",
+          "name": "Stride",
+          "slot": 7,
+          "effects": [
+            {
+              "stat": "ranged-defence",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            {
+              "stat": "ranged-accuracy",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            {
+              "stat": "ranged-strength",
+              "value": 3
+            },
+            {
+              "stat": "ranged-accuracy",
+              "value": 8
+            },
+            {
+              "stat": "prayer",
+              "value": 2
+            }
+          ],
+          "mechanic": {
+            "kind": "reap",
+            "rank": 2,
+            "resource": "hitpoints",
+            "amount": 2,
+            "minimumTargetHp": 35,
+            "cooldownTicks": 12,
+            "summary": "Heals on ranged kills",
+            "lines": [
+              "Ranged kills on monsters with 35+ max HP heal you for 2 HP.",
+              "12-tick cooldown."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "penitents-vow",
+      "name": "Edgeville Monastery Vow",
+      "style": "melee",
+      "weight": 100,
+      "pieces": [
+        {
+          "id": "head",
+          "name": "Cowl",
+          "slot": 0,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "name": "Habit",
+          "slot": 4,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "legs",
+          "name": "Robe",
+          "slot": 7,
+          "effects": [
+            {
+              "stat": "magic-defence",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "amulet",
+          "name": "Vow",
+          "slot": 2,
+          "effects": [
+            {
+              "stat": "melee-accuracy",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            {
+              "stat": "prayer",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "pieces": 4,
+          "effects": [
+            {
+              "stat": "prayer",
+              "value": 4
+            },
+            {
+              "stat": "magic-defence",
+              "value": 12
+            },
+            {
+              "stat": "ranged-defence",
+              "value": 12
+            }
+          ],
+          "mechanic": {
+            "kind": "reap",
+            "rank": 3,
+            "resource": "prayer",
+            "amount": 2,
+            "minimumTargetHp": 35,
+            "cooldownTicks": 16,
+            "summary": "Restores Prayer on melee kills",
+            "lines": [
+              "Melee kills on monsters with 35+ max HP restore 2 Prayer.",
+              "16-tick cooldown."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

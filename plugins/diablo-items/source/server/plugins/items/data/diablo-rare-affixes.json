@@ -1,0 +1,205 @@
+[
+  {
+    "id": "rare-scorpions",
+    "rareFavored": true,
+    "name": "Scorpion's",
+    "type": "prefix",
+    "weight": 35,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "stab-accuracy", "min": 10, "max": 15 },
+      { "stat": "melee-strength", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "rare-tzhaar-forged",
+    "rareFavored": true,
+    "name": "TzHaar-Forged",
+    "type": "prefix",
+    "weight": 30,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "melee-strength", "min": 3, "max": 5 },
+      { "stat": "all-defence", "min": -13, "max": -8 },
+      { "stat": "prayer", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "rare-blood-altar",
+    "rareFavored": true,
+    "name": "of the Blood Altar",
+    "type": "suffix",
+    "weight": 23,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "lifesteal-bp", "min": 125, "max": 175 },
+      { "stat": "damage-percent", "min": -4, "max": -3 }
+    ]
+  },
+  {
+    "id": "rare-fight-pit",
+    "rareFavored": true,
+    "name": "of the Fight Pit",
+    "type": "suffix",
+    "weight": 22,
+    "families": ["melee"],
+    "effects": [
+      { "stat": "damage-percent", "min": 3, "max": 5 },
+      { "stat": "melee-accuracy", "min": -10, "max": -6 },
+      { "stat": "incoming-damage-percent", "min": 2, "max": 3 }
+    ]
+  },
+  {
+    "id": "rare-eagle-eyed",
+    "rareFavored": true,
+    "name": "Eagle-Eyed",
+    "type": "prefix",
+    "weight": 35,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-accuracy", "min": 10, "max": 14 },
+      { "stat": "ranged-strength", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "rare-leaden",
+    "rareFavored": true,
+    "name": "Leaden",
+    "type": "prefix",
+    "weight": 30,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-strength", "min": 3, "max": 4 },
+      { "stat": "ranged-accuracy", "min": -5, "max": -3 },
+      { "stat": "run-restore-percent", "min": -18, "max": -12 }
+    ]
+  },
+  {
+    "id": "rare-canopy",
+    "rareFavored": true,
+    "name": "of the Canopy",
+    "type": "suffix",
+    "weight": 35,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-accuracy", "min": 8, "max": 11 },
+      { "stat": "run-restore-percent", "min": 12, "max": 18 },
+      { "stat": "melee-defence", "min": -12, "max": -8 },
+      { "stat": "prayer", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "rare-shakes",
+    "name": "of the Shakes",
+    "type": "suffix",
+    "weight": 4,
+    "families": ["ranged"],
+    "effects": [
+      { "stat": "ranged-accuracy", "min": -8, "max": -5 },
+      { "stat": "ranged-strength", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "rare-smoke-wreathed",
+    "rareFavored": true,
+    "name": "Smoke-Wreathed",
+    "type": "prefix",
+    "weight": 30,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-damage", "min": 2, "max": 3 },
+      { "stat": "ranged-defence", "min": -12, "max": -8 },
+      { "stat": "incoming-damage-percent", "min": 2, "max": 3 }
+    ]
+  },
+  {
+    "id": "rare-rune-starved",
+    "name": "Rune-Starved",
+    "type": "prefix",
+    "weight": 4,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-damage", "min": -2, "max": -1 },
+      { "stat": "magic-accuracy", "min": -7, "max": -4 }
+    ]
+  },
+  {
+    "id": "rare-mind-altar",
+    "rareFavored": true,
+    "name": "of the Mind Altar",
+    "type": "suffix",
+    "weight": 35,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "magic-accuracy", "min": 10, "max": 14 },
+      { "stat": "magic-damage", "min": -2, "max": -1 }
+    ]
+  },
+  {
+    "id": "rare-abyssal-rift",
+    "rareFavored": true,
+    "name": "of the Abyssal Rift",
+    "type": "suffix",
+    "weight": 24,
+    "families": ["magic"],
+    "effects": [
+      { "stat": "damage-percent", "min": 3, "max": 4 },
+      { "stat": "magic-accuracy", "min": -8, "max": -5 },
+      { "stat": "prayer", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "rare-granite-plated",
+    "rareFavored": true,
+    "name": "Granite-Plated",
+    "type": "prefix",
+    "weight": 35,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "melee-defence", "min": 10, "max": 15 },
+      { "stat": "ranged-defence", "min": 4, "max": 7 },
+      { "stat": "magic-defence", "min": -12, "max": -8 },
+      { "stat": "run-restore-percent", "min": -15, "max": -10 }
+    ]
+  },
+  {
+    "id": "rare-jade-inlaid",
+    "rareFavored": true,
+    "name": "Jade-Inlaid",
+    "type": "prefix",
+    "weight": 25,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "magic-defence", "min": 10, "max": 15 },
+      { "stat": "incoming-damage-percent", "value": -1 },
+      { "stat": "ranged-defence", "min": -12, "max": -8 },
+      { "stat": "prayer", "min": -3, "max": -2 }
+    ]
+  },
+  {
+    "id": "rare-monastery",
+    "rareFavored": true,
+    "name": "of the Silent Vigil",
+    "type": "suffix",
+    "weight": 30,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "prayer", "min": 3, "max": 4 },
+      { "stat": "all-accuracy", "min": -8, "max": -5 },
+      { "stat": "incoming-damage-percent", "min": 1, "max": 2 }
+    ]
+  },
+  {
+    "id": "rare-salt-road",
+    "rareFavored": true,
+    "name": "of the Salt Road",
+    "type": "suffix",
+    "weight": 35,
+    "families": ["armour"],
+    "effects": [
+      { "stat": "run-restore-percent", "min": 15, "max": 22 },
+      { "stat": "all-defence", "min": -10, "max": -6 },
+      { "stat": "prayer", "min": -2, "max": -1 }
+    ]
+  }
+]

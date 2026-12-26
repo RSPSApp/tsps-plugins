@@ -1,0 +1,100 @@
+[
+  {
+    "id": "of-the-far-watch",
+    "name": "of the Far Watch",
+    "type": "suffix",
+    "families": ["ranged", "magic"],
+    "weight": 40,
+    "power": "greater",
+    "effects": [{ "stat": "all-defence", "value": -3 }],
+    "mechanic": {
+      "kind": "field-reach", "tiles": 1,
+      "summary": "Longer attack range",
+      "lines": ["Ranged attacks and spells reach 1 tile farther, up to 9 tiles.",
+        "Normal attacks against non-boss monsters only.",
+        "Outside instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "short-sighted",
+    "name": "Short-sighted",
+    "type": "prefix",
+    "families": ["ranged", "magic"],
+    "weight": 7,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "field-reach", "tiles": -1, "curse": true,
+      "summary": "Shorter attack range",
+      "lines": ["Ranged attacks and spells lose 1 tile of range. Minimum 1 tile.",
+        "Normal attacks against non-boss monsters only.",
+        "Outside instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "of-the-hosidius-hearth",
+    "name": "of the Hosidius Hearth",
+    "type": "suffix",
+    "families": ["armour"],
+    "weight": 37,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "field-food", "percent": 12, "cap": 2,
+      "summary": "More healing from food",
+      "lines": ["Food heals 12% more HP up front, rounded down.",
+        "Up to 2 extra HP. The bonus stops at base Hitpoints.",
+        "Outside PvP, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "of-hollow-teeth",
+    "name": "of Hollow Teeth",
+    "type": "suffix",
+    "families": ["armour"],
+    "weight": 7,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "field-food", "percent": 25, "cap": 2, "curse": true,
+      "summary": "Less healing from food",
+      "lines": ["Food heals 25% less HP up front. Round down the loss.",
+        "At most 2 HP less per bite. A bite that heals still restores at least 1 HP.",
+        "Outside PvP, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "bell-ringing",
+    "name": "Bell-ringing",
+    "type": "prefix",
+    "families": ["melee"],
+    "weight": 32,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "field-stagger", "chance": 12, "prayerCost": 1, "cooldownTicks": 25,
+      "summary": "Delay a monster's next attack",
+      "lines": ["12% chance per normal melee hit to delay the monster's next attack by 1 tick.",
+        "The monster must be targeting you and waiting to attack.",
+        "Excludes bosses, instances and the Wilderness.",
+        "25-tick cooldown for both you and the monster."],
+      "drawbacks": ["Costs 1 Prayer when it triggers."]
+    }
+  },
+  {
+    "id": "fumbling",
+    "name": "Fumbling",
+    "type": "prefix",
+    "families": ["melee", "ranged", "magic"],
+    "weight": 8,
+    "power": "greater",
+    "effects": [],
+    "mechanic": {
+      "kind": "field-fumble", "chance": 10, "curse": true,
+      "summary": "Chance to delay your next attack",
+      "lines": ["10% chance to delay your next attack by 1 tick.",
+        "Normal attacks against non-boss monsters only.",
+        "Outside instances and the Wilderness."]
+    }
+  }
+]
