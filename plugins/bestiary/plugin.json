@@ -4,5 +4,6 @@
     "name": "Bestiary",
     "version": "1.0.1",
     "description": "Type ::bestiary to browse monsters in 3D, search by name or NPC ID, and find known spawn locations on the world map.",
-    "category": "Ghostscape Plugin"
+    "category": "Ghostscape Plugin",
+    "source": "server/plugins/interface/Bestiary.entry.js"
 }

@@ -8,11 +8,11 @@ Install the release ZIP in the server Plugins panel and restart the server. Use 
 
 You can also open Bestiary from the client Commands list. **Find** places temporary pins for known public spawn locations. Enable Monster Examine in the client plugins to see pins, and install the separate Monster Examine server package to open detailed monster pages.
 
-Rebuilding the bundle uses `scripts/bundle-plugin.mjs` from [Hub PR #6](https://github.com/RSPSApp/tsps-plugins/pull/6). With that script available in the Hub checkout, install the matching TSPS checkout's client dependencies and run these commands from the Hub repository root.
+The source is in `server/`. It is a copy from TSPS commit [`7d59c745e4`](https://github.com/RSPSApp/tsps/commit/7d59c745e4) and keeps the same paths. To rebuild the bundled entry and package it, run these commands from the Hub repository root.
 
 ```sh
 npm ci
-node scripts/bundle-plugin.mjs /path/to/tsps bestiary server/plugins/interface/Bestiary.entry.js
+node scripts/check-bundles.mjs --write bestiary
 python3 scripts/package-plugin.py bestiary
 ```
 
