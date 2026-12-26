@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0 # The check compares the exceptions list with its earlier versions.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,7 +33,7 @@ jobs:
         run: node scripts/check-bundles.mjs
 
   package:
-    needs: bundles
+    needs: bundles # Nothing is packaged or published while the check fails.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

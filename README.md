@@ -35,12 +35,22 @@ An entry counts as bundled when any of these is true:
 - It has a line of 1,000 characters or more with functions in it. Long lines of plain data are fine.
 - Its other lines average more than 200 characters.
 
+The check catches the usual cases. A reviewer still reads the code.
+
 **Can't do this yet?** Some plugins from before this rule are listed in
 `scripts/bundle-exceptions.json`, each with the reason and the SHA-256 of its accepted entry.
 They keep working and have time to catch up. If you fix one without its source, the check prints
 the new hash: put it in the list in the same PR and describe the change. Once the source is in,
 remove the plugin from the list. New plugins need their source from the start. If something
 stands in the way, open the PR anyway and tell us what it is, so we can help.
+
+The list is closed: names can be removed, but the check refuses new, renamed and returning ones,
+and nothing is published while it fails. When the hash of a listed plugin changes, the check
+points it out for a maintainer to look at.
+
+**For maintainers:** the check runs from the PR's own files, so a PR can also change the check.
+Review every change to `scripts/`, `.github/workflows/` and `package*.json` yourself; a green
+check is not enough there.
 
 ## Publish a release
 

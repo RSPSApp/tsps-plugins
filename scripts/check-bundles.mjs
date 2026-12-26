@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tokenizer } from "acorn";
@@ -12,7 +13,7 @@ const EXCEPTIONS = "scripts/bundle-exceptions.json";
 
 const LONG_LINE = 1000;
 const AVERAGE_LINE = 200;
-const BUNDLER_MARK = /^var __(?:commonJS|esm|toESM|toCommonJS|export|defProp|getOwnPropNames|require)\b|__webpack_require__|\bparcelRequire/m;
+const BUNDLER_MARK = /^\s*var __(?:commonJS|esm|toESM|toCommonJS|export|defProp|getOwnPropNames|require)\b|__webpack_require__|\bparcelRequire/m;
 
 const readText = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 const sha256 = text => createHash("sha256").update(text).digest("hex");
@@ -37,8 +38,22 @@ const withoutHeader = code => code.slice(tokenizer(code, { ecmaVersion: "latest"
 
 function readManifest(directory) {
   const manifest = JSON.parse(readText(join(directory, "plugin.json")));
-  if (!/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(manifest.name)) throw new Error("plugin.json has no valid name.");
+  if (typeof manifest.name !== "string" || !/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(manifest.name)) throw new Error("plugin.json has no valid name.");
   return { source: manifest.source, entry: join(directory, `${manifest.name}.plugin.js`) };
+}
+
+/** Bundle a plugin's source, which must not include the entry that the result is compared with or written to. */
+async function rebuild(directory, source, entry) {
+  const result = await bundleSource(directory, source);
+  const identity = file => {
+    const { dev, ino } = statSync(file, { bigint: true });
+    return `${dev}:${ino}`;
+  };
+  if (existsSync(entry) && result.inputs.some(file => identity(join(directory, file)) === identity(entry))) {
+    throw new Error("`source` leads to the entry file itself. If the entry is one readable file, remove `source` " +
+      "from plugin.json. Otherwise, name the original source file.");
+  }
+  return result;
 }
 
 /** What is wrong with a plugin's entry, or null. */
@@ -52,7 +67,7 @@ async function findProblem(id, directory) {
       "Add the source files to the plugin's folder and set `source` to the main one.";
   }
 
-  const { contents, inputs } = await bundleSource(directory, source);
+  const { contents, inputs } = await rebuild(directory, source, entry);
   for (const file of inputs.filter(name => !name.endsWith(".json"))) {
     const sign = generatedSign(readText(join(directory, file)));
     if (sign) return `the source file ${file} is itself bundled or minified (${sign}). Use the original file.`;
@@ -85,32 +100,82 @@ export async function checkPlugin(id, directory, exception) {
       `set its sha256 in ${EXCEPTIONS} to ${hash} and say in the PR what changed.`;
 }
 
+/**
+ * The exceptions list as committed so far, newest first, following the main line of history. In a pull
+ * request's merge commit and on main that line is main itself, whichever way the pull request was merged.
+ * Throws when the history can't be read.
+ */
+function listHistory(root) {
+  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (git("rev-parse", "--show-prefix").trim()) throw new Error("this folder is not the top of a Git repository");
+  if (git("rev-parse", "--is-shallow-repository").trim() !== "false") throw new Error("the Git history is incomplete");
+  const head = git("rev-parse", "HEAD").trim();
+  const versions = [];
+  for (const commit of git("log", "--first-parent", "--format=%H", "HEAD", "--", EXCEPTIONS).split("\n").filter(Boolean)) {
+    if (!git("ls-tree", "--name-only", commit, "--", EXCEPTIONS).trim()) continue;
+    try {
+      versions.push({ isHead: commit === head, list: JSON.parse(git("show", `${commit}:${EXCEPTIONS}`)) });
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error; // An unreadable list never allowed anything.
+    }
+  }
+  return versions;
+}
+
+/** Checks every plugin. `skipped` says why the exceptions list could not be compared with its earlier versions. */
 export async function checkAll(root) {
   const exceptions = JSON.parse(readText(join(root, EXCEPTIONS)));
+  let versions = [];
+  let skipped = null;
+  try {
+    versions = listHistory(root);
+  } catch (error) {
+    skipped = (error.stderr || error.message).trim();
+  }
+  // The list before this change: before the last commit, or before edits that are not committed yet.
+  const edited = JSON.stringify(versions[0]?.list) !== JSON.stringify(exceptions);
+  const previous = versions.find(({ isHead }) => edited || !isHead)?.list ?? {};
   const ids = readdirSync(join(root, "plugins"), { withFileTypes: true })
     .filter(item => !item.isFile()).map(item => item.name);
   const results = [];
-  for (const id of ids) {
+  for (const id of new Set([...ids, ...Object.keys(exceptions)])) {
     const exception = Object.hasOwn(exceptions, id) ? exceptions[id] : undefined;
-    results.push({ id, exempt: Boolean(exception), problem: await checkPlugin(id, join(root, "plugins", id), exception) });
+    const result = { id, exempt: Boolean(exception), problem: null, notice: null };
+    results.push(result);
+    if (exception && versions.some(({ list }) => !Object.hasOwn(list, id))) {
+      // One earlier version without the name is enough, so a name that was removed can't come back either.
+      result.problem = `${EXCEPTIONS} is closed to new names. Remove it from the list and add the plugin's source.`;
+    } else if (!ids.includes(id)) {
+      result.problem = `there is no such plugin, so remove it from ${EXCEPTIONS}.`;
+    } else {
+      result.problem = await checkPlugin(id, join(root, "plugins", id), exception);
+      if (exception && Object.hasOwn(previous, id) && previous[id].sha256 !== exception.sha256) {
+        result.notice = "its accepted entry changed without source. A maintainer should look at this change.";
+      }
+    }
   }
-  for (const id of Object.keys(exceptions).filter(name => !ids.includes(name))) {
-    results.push({ id, exempt: true, problem: `there is no such plugin, so remove it from ${EXCEPTIONS}.` });
-  }
-  return results;
+  return { results, skipped };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [option, id, ...extra] = process.argv.slice(2);
   if (option === undefined) {
-    for (const { id, exempt, problem } of await checkAll(ROOT)) {
+    const { results, skipped } = await checkAll(ROOT);
+    for (const { id, exempt, problem, notice } of results) {
+      const name = id.replace(/[^\w.-]/g, "?");
       if (problem) process.exitCode = 1;
-      console.log(`${problem ? "FAIL" : exempt ? "exempt" : "ok"} ${id}${problem ? `: ${problem}` : ""}`);
+      console.log(`${problem ? "FAIL" : exempt ? "exempt" : "ok"} ${name}${problem ? `: ${problem}` : ""}`);
+      if (notice) console.log(`${process.env.GITHUB_ACTIONS ? `::warning file=${EXCEPTIONS}::` : "REVIEW "}${name}: ${notice}`);
+    }
+    if (skipped) {
+      // CI always has the full history, so there it is a failure.
+      if (process.env.CI) process.exitCode = 1;
+      console.log(`${process.env.CI ? "FAIL" : "SKIPPED"} new names in ${EXCEPTIONS} were not checked: ${skipped}`);
     }
   } else if (option === "--write" && /^[a-z][a-z0-9-]{0,63}$/.test(id ?? "") && !extra.length) {
     const directory = join(ROOT, "plugins", id);
     const { source, entry } = readManifest(directory);
-    writeFileSync(entry, (await bundleSource(directory, source)).contents);
+    writeFileSync(entry, (await rebuild(directory, source, entry)).contents);
     console.log(`Wrote ${entry}`);
   } else {
     throw new Error("Usage: node scripts/check-bundles.mjs [--write <plugin-id>]");
