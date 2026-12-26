@@ -40,6 +40,18 @@ function stableData(value) {
   return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableData(value[key])]));
 }
 
+// Descriptive fields: a catalogue update that changes only these does not change what a table drops.
+const DESCRIPTIVE = new Set(["name", "label", "table_name", "wiki_page", "section", "notes",
+  "rarity", "published_rarity", "assumed_rarity", "weight_basis"]);
+
+function rollData(value) {
+  if (Array.isArray(value)) return value.map(rollData);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).filter(key => !DESCRIPTIVE.has(key)).sort().map(key => [key, rollData(value[key])]));
+}
+
+const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+
 /** Keep the donor's rolls and weights, leaving any gated or unportable outcomes empty. */
 function prepare(coreApi, donor, contextual, describeSharedTables) {
   const members = coreApi.WorldDefinition.isMembersWorld();
@@ -76,8 +88,9 @@ function prepare(coreApi, donor, contextual, describeSharedTables) {
     tertiary_groups: donor.tertiary_groups?.map(group => ({ ...group, entries: transfer(group.entries) })),
   };
   const configuration = [table, describeSharedTables?.(table) ?? {}];
-  const fingerprint = createHash("sha256").update(JSON.stringify(stableData(configuration))).digest("hex").slice(0, 16);
-  const prepared = portable ? { table, fingerprint } : null;
+  // Runs started on 1.0.0 saved a hash of every field, notes included.
+  const prepared = portable
+    ? { table, fingerprint: digest(rollData(configuration)), legacyFingerprint: digest(stableData(configuration)) } : null;
   modes.set(members, prepared);
   return prepared;
 }
@@ -121,7 +134,7 @@ function resolveTable(request) {
   const donor = findTable(entry?.id);
   if (!sourceEligible(donor) || RESTRICTED_VARIANT.test(donor.label ?? "")) return;
   const prepared = prepare(core, donor, isContextualRow, describeSharedTables);
-  if (!prepared || prepared.fingerprint !== entry.fingerprint) return;
+  if (!prepared || (prepared.fingerprint !== entry.fingerprint && prepared.legacyFingerprint !== entry.fingerprint)) return;
   const members = core.WorldDefinition.isMembersWorld();
   request.replacement = prepared.table;
   request.retain = (drop, row) => protectedRow(row, isContextualRow) || !portableItem(core, drop.itemId, members);

@@ -13,7 +13,7 @@ npm ci
 python3 scripts/package-plugin.py randomizer
 ```
 
-Upload `dist/randomizer-1.0.0.zip` to a TSPS build that includes the required hooks.
+Upload `dist/randomizer-1.0.1.zip` to a TSPS build that includes the required hooks.
 
 Select **Randomizer Ironman** in the account mode picker and click **Continue**. On
 Tutorial Island, open Ironman setup with Paul. With Tutorial Island disabled, the picker
@@ -75,7 +75,12 @@ sources follow their standard tables.
 
 ### Chaos rules
 
-Chaos is off by default. Choose any combination of the three individual rules, or enable
+A new run can use Chaos only when the server owner turns on **Allow Chaos rules** in the
+plugin's settings. It is off by default, because a Chaos run can turn cheap recipes into any
+tradeable item, a player can search for a seed that gives the item they want, and dropped items
+can reach other accounts. Runs that already started keep their rules.
+
+On a world that allows it, choose any combination of the three individual rules, or enable
 **True chaos**. The setup shows overridden settings as **Locked**. Turning a Chaos rule
 off during setup restores your previous choices. The final run keeps the rules you confirm.
 

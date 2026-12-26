@@ -1,7 +1,7 @@
 "use strict";
 
 const { randomBytes } = require("node:crypto");
-const { DEFAULT_SETTINGS, SKILL_ID_PATTERN, CHAOS_NAMES, chaosEnabled, validateSettings } = require("./Settings.Randomizer");
+const { DEFAULT_SETTINGS, SKILL_ID_PATTERN, CHAOS_NAMES, chaosEnabled, usesChaos, chaosAllowed, validateSettings } = require("./Settings.Randomizer");
 const { decodeRunCode, encodeRunCode, isSeed, runFingerprint } = require("./Seed.Randomizer");
 
 const RANDOMIZER_RUN_ATTRIBUTE = "randomizer:run";
@@ -41,6 +41,7 @@ function createRun(player, choices = DEFAULT_SETTINGS, shared = null) {
   if (player.getAttribute(RANDOMIZER_RUN_ATTRIBUTE) != null) return null;
   const settings = validateSettings(shared ? shared.settings : choices);
   if (!settings || (shared && !isSeed(shared.seed))) return null;
+  if (usesChaos(settings) && !chaosAllowed(api)) return null;
 
   const seed = shared ? shared.seed : randomBytes(16).toString("hex");
   const itemPools = chaosEnabled(settings, "chaosRecipes") || chaosEnabled(settings, "chaosRewards")

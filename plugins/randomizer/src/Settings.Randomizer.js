@@ -54,5 +54,9 @@ function validateSettings(settings) {
 
 const chaosEnabled = (settings, mode) => Boolean(settings.chaosAll || settings[mode]);
 
+const usesChaos = (settings) => CHAOS_TOGGLES.some(key => settings[key]);
+/** The server's switch for new Chaos runs, off by default. */
+const chaosAllowed = (api) => api.getPluginConfig("Randomizer:allowChaos", false) === true;
+
 module.exports = { DEFAULT_SETTINGS, RECIPE_SCOPES, SKILL_ID_PATTERN, TOGGLES, CHAOS_TOGGLES,
-  CHAOS_NAMES, chaosEnabled, validateSettings };
+  CHAOS_NAMES, chaosEnabled, usesChaos, chaosAllowed, validateSettings };
