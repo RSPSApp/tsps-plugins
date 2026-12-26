@@ -4,5 +4,6 @@
     "name": "CharacterClasses",
     "version": "1.0.0",
     "description": "Offer new accounts a permanent combat or skilling specialization, or the standard Adventurer experience. Requires the TSPS account and gameplay hooks.",
-    "category": "@ Ghost Plugins @"
+    "category": "@ Ghost Plugins @",
+    "source": "src/CharacterClasses.entry.js"
 }

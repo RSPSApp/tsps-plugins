@@ -13,7 +13,27 @@ permissions:
   contents: read
 
 jobs:
+  # Rebuilds bundled plugins from their source. Read-only, no secrets, and apart from the ZIPs that are published.
+  bundles:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # The check compares the exceptions list with its earlier versions.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Test the bundle check
+        run: node --test scripts/check-bundles.test.mjs
+      - name: Compare bundled plugins with their source
+        run: node scripts/check-bundles.mjs
+
   package:
+    needs: bundles # Nothing is packaged or published while the check fails.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

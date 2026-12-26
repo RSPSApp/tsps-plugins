@@ -30,8 +30,10 @@ def package_plugin(plugin_id, expected_version=None):
     output = ROOT / "dist" / f'{plugin_id}-{manifest["version"]}.zip'
     entry_name = f'{manifest["name"]}.plugin.js'
     source = manifest.pop("source", None)
-    if source is None:
-        entry = (directory / entry_name).read_bytes()
+    entry_path = directory / entry_name
+    # A committed entry ships as it is; scripts/check-bundles.mjs compares it with its source.
+    if source is None or entry_path.exists():
+        entry = entry_path.read_bytes()
     else:
         entry = subprocess.check_output(
             ["node", ROOT / "scripts" / "bundle-source.mjs", directory, source]
