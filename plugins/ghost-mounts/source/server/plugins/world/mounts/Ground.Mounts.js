@@ -275,9 +275,10 @@ function createGround(core, { allowed, traversalAllowed = allowed, headroom }) {
       return edges.get(key);
     }
 
-    function route(start, end, { walkOnly = false, ...options } = {}) {
+    /** A search for navigation's caller to run, or null if the mount does not fit where it stands. */
+    function plan(start, end, { walkOnly = false, ...options } = {}) {
       if (!walking || !clear(center(start.x), center(start.y), start.rotation)) return null;
-      return navigation.search(start, end, () => true, {
+      return navigation.createSearch(start, end, () => true, {
         limit: 1800,
         ...options,
         validTile: valid,
@@ -310,11 +311,12 @@ function createGround(core, { allowed, traversalAllowed = allowed, headroom }) {
         Math.abs(x * s + y * c) >= walking.length + margin;
     }
     const stand = (p, direction) => clear(center(p.x), center(p.y), direction);
+    const fits = p => [0, 1, 2, 3, 4, 5, 6, 7].some(side => stand(p, side * 256));
     function canLeave(p, rotation) {
       return stand(p, rotation) && DIRECTIONS.some(([dx, dy]) =>
         cachedEdge({ ...p, rotation }, point(p.x + dx, p.y + dy)));
     }
-    return { stand, canLeave, clearsBody, edge, route };
+    return { stand, fits, canLeave, clearsBody, edge, plan };
   }
 
   return { query };
