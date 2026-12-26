@@ -1,0 +1,26 @@
+{
+  "bestiary": {
+    "reason": "The source is in the TSPS repository (server/plugins/interface/Bestiary.entry.js) and has not been copied here yet.",
+    "sha256": "b09d5c3d783daa87605d13886760c967df769eed8eb27473c762f2dd33375155"
+  },
+  "ghost-mounts": {
+    "reason": "The source is in source/, but its build.mjs also packs Mount Studio, which the repository's bundler cannot do. It needs a TSPS checkout, and its compressed parts can differ between Node.js versions.",
+    "sha256": "36be6e2a55503683f01fcd1536b74f11c884c361c12868b67cb1d4016b708f8e"
+  },
+  "monster-examine": {
+    "reason": "The source is in the TSPS repository (server/plugins/interface/MonsterExamine.entry.js) and has not been copied here yet.",
+    "sha256": "43041868661bd90eac625183597b9618cb1e9b42aff8bb1a0ef6c48c8a56e9ed"
+  },
+  "tsps-autoskill": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "3b5b985dea84173fd7ca9c0bda6c888016158ab3524bcb28f16f01600b8be6cc"
+  },
+  "tsps-contracts": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "cfa9c13773538161bb23e8a29aa1556d17be3439a38f8374073e955291c8575c"
+  },
+  "tsps-mapwalk": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "7ce47e37c3399b86f7c1579e3943aaa4368caed9076bcc4eccc61a943016209d"
+  }
+}
