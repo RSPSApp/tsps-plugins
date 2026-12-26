@@ -313,7 +313,7 @@ function attach(api, services) {
   api.onItemAction(itemAction.bind(null, api, services));
   api.onItemOnNpc(itemOnNpc.bind(null, api, services), { noted: false });
   api.onCustomEvent("world:npc-examine", examine.bind(null, api, services));
-  api.onCustomEvent("pets:call-follower", callFollower.bind(null, api, services));
+  api.onCustomEvent("follower:call", callFollower.bind(null, api, services));
   api.onNpcDeath(creditDrop.bind(null, api, services));
   api.onBeforeNpcInteraction(npcAction.bind(null, api, services));
   api.onNpcRoute(npcRoute.bind(null, services));
