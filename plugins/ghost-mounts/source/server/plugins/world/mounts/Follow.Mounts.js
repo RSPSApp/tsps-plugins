@@ -54,16 +54,33 @@ function assignPath(journey, path) {
   journey.speeds = flight.endpointSpeeds(journey.mount, edge?.from ?? journey.expected, journey.path);
 }
 
-function requestLanding(api, state, rules) {
-  const journey = journeys.get(state.follower);
-  if (!journey || journey.state !== state) return false;
-  if (journey.landing) return true;
+/**
+ * Runs one of the rules' searches from where the companion can next change course. `done` gets its result. Until then
+ * it stops where the search starts, and looks for no other way.
+ */
+function seek(api, journey, search, to, done) {
   const from = journey.edge?.to ?? journey.expected;
-  const plan = rules.findLanding(api.core, journey, from, point(journey.owner.getLocation()));
-  if (!plan) return false;
-  journey.landing = plan;
-  assignPath(journey, plan.path);
-  return true;
+  const seeking = journey.seeking = {};
+  search(api, journey, from, to, result => {
+    if (journey.seeking !== seeking) return;
+    journey.seeking = undefined;
+    done(result);
+  });
+  if (journey.seeking) assignPath(journey, []);
+}
+
+function requestLanding(api, state, rules, done) {
+  const journey = journeys.get(state.follower);
+  if (!journey || journey.state !== state) { done(false); return; }
+  if (journey.landing || journey.seeking?.landing) return;
+  seek(api, journey, rules.findLanding, point(journey.owner.getLocation()), plan => {
+    if (plan) {
+      journey.landing = plan;
+      assignPath(journey, plan.path);
+    }
+    done(!!plan);
+  });
+  if (journey.seeking) journey.seeking.landing = true;
 }
 
 function abandonLanding(journey, now) {
@@ -117,8 +134,8 @@ function animateLanding(api, journey, now) {
   journey.started = now;
 }
 
-function updatePath(core, journey, owner, now, rules) {
-  if (journey.landing) return;
+function updatePath(api, journey, owner, now, rules) {
+  if (journey.landing || journey.seeking) return;
   const air = journey.mode === "air", unchanged = same(owner, journey.target);
   const retryAt = !air || unchanged ? journey.targetAt : (journey.plannedAt ?? -Infinity) + AIR_REPATH_TIME;
   if (now < retryAt || unchanged && journey.path.length) return;
@@ -127,13 +144,13 @@ function updatePath(core, journey, owner, now, rules) {
     assignPath(journey, []);
     return;
   }
-  const from = journey.edge?.to ?? journey.expected;
-  const path = rules.route(core, journey, from, owner, FOLLOW_RADIUS);
-  assignPath(journey, path ?? []);
-  journey.target = owner;
-  journey.plannedAt = now;
-  const reached = path?.length && range(path.at(-1), owner) <= FOLLOW_RADIUS;
-  journey.targetAt = now + (air && reached ? AIR_REPATH_TIME : RETRY_TIME);
+  seek(api, journey, rules.route, owner, path => {
+    assignPath(journey, path ?? []);
+    journey.target = owner;
+    journey.plannedAt = now;
+    const reached = path?.length && range(path.at(-1), owner) <= FOLLOW_RADIUS;
+    journey.targetAt = now + (air && reached ? AIR_REPATH_TIME : RETRY_TIME);
+  });
 }
 
 function paceAirFollow(journey, owner, now, elapsed) {
@@ -233,7 +250,7 @@ function tick(api, now, rules) {
       continue;
     }
     const target = point(owner.getLocation());
-    updatePath(api.core, journey, target, now, rules);
+    updatePath(api, journey, target, now, rules);
     if (journey.mode === "air") {
       const floor = Math.max(rules.clearance(api.core, journey.expected, journey.mount),
         journey.path[0] ? rules.clearance(api.core, journey.path[0], journey.mount) : 0);

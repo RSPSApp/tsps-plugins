@@ -2,7 +2,7 @@
 
 const { blendAngle } = require("../../../../client/game/plugins/mounts/MountGeometry.mjs");
 const { angleDelta, centre } = require("./Flight.Mounts");
-const { distance, search } = require("./Navigation.Mounts");
+const { createSearch, distance } = require("./Navigation.Mounts");
 
 const GROUND_SPEED_LIMIT = 2.35; // Tiles per 600 ms game tick. Players run at two.
 const GROUND_SPEED_MIN = 2.15;
@@ -37,7 +37,8 @@ function canWalk(query, from, to, owner) {
   return edge?.jumpHeight === 0 && edge.rotation === rotation;
 }
 
-function planGroundCompanion(origin, owner, rotation, arriving, query, offscreenDistance = OFFSCREEN_DISTANCE) {
+/** Steps for the riders' shared search time. See Searches.Mounts.js. */
+function* planGroundCompanion(origin, owner, rotation, arriving, query, offscreenDistance = OFFSCREEN_DISTANCE) {
   if (origin.z !== owner.z || !query.stand(origin, rotation)) return null;
   const radius = Math.min(MAX_EXIT_DISTANCE, Math.max(OFFSCREEN_DISTANCE, offscreenDistance));
   const preferred = arriving ? opposite(rotation) : rotation;
@@ -62,6 +63,7 @@ function planGroundCompanion(origin, owner, rotation, arriving, query, offscreen
   // Most calls can use a straight run. Search around obstacles only when all
   // direct lanes close before they reach the edge of the view.
   for (const direction of order) {
+    yield;
     const line = [start];
     for (let step = 0; step < radius + 2; step++) {
       const from = line.at(-1), next = nextPoint(from, direction);
@@ -71,7 +73,7 @@ function planGroundCompanion(origin, owner, rotation, arriving, query, offscreen
     }
   }
 
-  const path = search(start, owner, walk, {
+  const search = yield createSearch(start, owner, walk, {
     accept: goal,
     candidate: point => distance(point, start) > 0,
     heuristic: point => Math.max(0, targetDistance - distance(point, owner)),
@@ -80,6 +82,7 @@ function planGroundCompanion(origin, owner, rotation, arriving, query, offscreen
     limit: MAX_NODES,
     maxDistance: radius + MAX_DETOUR,
   });
+  const path = search.path();
   return path?.length ? corridor([start, ...path]) : null;
 }
 
