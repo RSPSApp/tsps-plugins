@@ -10,7 +10,7 @@ index 05fa1951e3..08ae53f320 100644
  import type {
      LeagueMasteryChallengeRow,
 @@ -219,6 +221,7 @@ export function getLeagueLockedAreas(): ReadonlyArray<[number, number, number, n
-
+ 
  /** A new connection clears the old world's overlays, including legacy worlds without datasets. */
  export function clearWorldOverlays(): void {
 +    RigAnimationRegistry.clear();
@@ -46,7 +46,7 @@ index 6aee082b8e..226ed3607b 100644
  import type { SeqTypeLoader } from "../../rs/config/seqtype/SeqTypeLoader";
 @@ -10,8 +11,9 @@ export class CustomSeqTypeLoader implements SeqTypeLoader {
      ) {}
-
+ 
      load(id: number) {
 -        if (SampledAnimationRegistry.get(id) && !this.hasBaseSequence(id)) {
 -            return SampledAnimationRegistry.sequence(id, this.info)!;
@@ -65,7 +65,7 @@ index 6aee082b8e..226ed3607b 100644
 +        }
          return count;
      }
-
+ 
 diff --git a/client/custom/animations/RigAnimationData.ts b/client/custom/animations/RigAnimationData.ts
 new file mode 100644
 index 0000000000..6274e7989e
@@ -185,7 +185,7 @@ index 0000000000..afeb5179e2
 +    },
 +};
 diff --git a/client/game/MapManager.ts b/client/game/MapManager.ts
-index 615a76ef39..841e6f7f4e 100644
+index e470583141..57dba12bca 100644
 --- a/client/game/MapManager.ts
 +++ b/client/game/MapManager.ts
 @@ -43,6 +43,7 @@ interface MapStreamingPolicy {
@@ -194,7 +194,7 @@ index 615a76ef39..841e6f7f4e 100644
      retainOffscreen: boolean;
 +    allowTravelPreload?: boolean;
  }
-
+ 
  type MapListener<T> = { changed(map: T, replaced?: T): void }["changed"];
 @@ -149,6 +150,9 @@ export class MapManager<T extends MapSquare> {
      private gridTransitionPending: boolean = false;
@@ -203,12 +203,12 @@ index 615a76ef39..841e6f7f4e 100644
 +    private continuousTravel = false;
 +    private continuousScene = false;
 +    private readonly travelPreloadIds = new Set<number>();
-
+ 
      visibleMapCount: number = 0;
      visibleMaps: T[] = [];
 @@ -222,6 +226,9 @@ export class MapManager<T extends MapSquare> {
      }
-
+ 
      clearMaps(): void {
 +        this.continuousTravel = false;
 +        this.continuousScene = false;
@@ -219,7 +219,7 @@ index 615a76ef39..841e6f7f4e 100644
 @@ -279,6 +286,13 @@ export class MapManager<T extends MapSquare> {
          return this.gridRevision | 0;
      }
-
+ 
 +    getTravelPriorityMapIds(): number[] {
 +        if (!this.continuousScene) return [];
 +        const size = Scene.MAP_SQUARE_SIZE;
@@ -257,9 +257,9 @@ index 615a76ef39..841e6f7f4e 100644
 +        const jumpDistance = this.continuousScene ? Scene.MAP_SQUARE_SIZE / 2 : MapManager.VIEW_JUMP_TILES;
 +        return Math.max(Math.abs(tileX - this.viewX), Math.abs(tileZ - this.viewZ)) > jumpDistance;
      }
-
+ 
      private isTargetGridReady(frameCount: number): boolean {
-@@ -623,7 +639,8 @@ export class MapManager<T extends MapSquare> {
+@@ -640,7 +656,8 @@ export class MapManager<T extends MapSquare> {
      hasPendingMapLoads(frameCount: number): boolean {
          for (let i = 0; i < this.gridMapCount; i++) {
              const mapId = this.gridMapIds[i];
@@ -269,9 +269,9 @@ index 615a76ef39..841e6f7f4e 100644
              if (!this.invalidMapIds.has(mapId) && !this.mapSquares.get(mapId)?.canRender(frameCount)) return true;
          }
          return false;
-@@ -644,10 +661,49 @@ export class MapManager<T extends MapSquare> {
+@@ -661,10 +678,49 @@ export class MapManager<T extends MapSquare> {
      }
-
+ 
      private requiresFullDetail(mapId: number): boolean {
 -        if (!this.usingSceneBaseStreaming || this.viewRangeTiles < 0) return this.isMapInView(mapId);
 +        if ((!this.usingSceneBaseStreaming && !this.continuousTravel) || this.viewRangeTiles < 0) {
@@ -279,7 +279,7 @@ index 615a76ef39..841e6f7f4e 100644
 +        }
          return this.isMapWithin(mapId, Math.min(this.viewRangeTiles, MapManager.SCENE_READY_RANGE_TILES));
      }
-
+ 
 +    private updateTravelPreloads(posX: number, posZ: number, distance: number): void {
 +        const size = Scene.MAP_SQUARE_SIZE;
 +        const permitted = this.streamingPolicy?.allowTravelPreload ?? this.streamingPolicy?.preloadOffscreen !== false;
@@ -320,7 +320,7 @@ index 615a76ef39..841e6f7f4e 100644
      private isMapInView(mapId: number): boolean {
          return this.isMapWithin(mapId, this.viewRangeTiles);
      }
-@@ -720,9 +776,13 @@ export class MapManager<T extends MapSquare> {
+@@ -737,9 +793,13 @@ export class MapManager<T extends MapSquare> {
          expandedMapLoading?: number,
          streamRangeTiles?: number,
          retainReducedSceneryUntil?: number,
@@ -334,7 +334,7 @@ index 615a76ef39..841e6f7f4e 100644
              if (this.retainedSceneryMapIds.size > 0) this.releaseRetainedScenery();
              this.visibleMapCount = 0;
              for (const mapSquare of this.mapSquares.values()) {
-@@ -750,11 +810,15 @@ export class MapManager<T extends MapSquare> {
+@@ -767,11 +827,15 @@ export class MapManager<T extends MapSquare> {
              posZ = baseY + MapManager.SCENE_STREAM_HALF_TILES;
          }
          const previousViewRange = this.viewRangeTiles;
@@ -355,7 +355,7 @@ index 615a76ef39..841e6f7f4e 100644
          this.viewX = posX;
          this.viewZ = posZ;
          this.viewRangeTiles = streamRangeTiles === undefined ? -1 : Math.max(0, streamRangeTiles);
-@@ -785,7 +849,9 @@ export class MapManager<T extends MapSquare> {
+@@ -802,7 +866,9 @@ export class MapManager<T extends MapSquare> {
                  residentMapBudget !== this.rangeBuiltMapBudget ||
                  Math.max(Math.abs(posX - this.rangeBuiltX), Math.abs(posZ - this.rangeBuiltZ)) >
                      MapManager.LOW_END_REBUILD_MOVE_TILES);
@@ -366,7 +366,7 @@ index 615a76ef39..841e6f7f4e 100644
              ? !this.usingSceneBaseStreaming ||
                baseX !== this.currentSceneBaseX ||
                baseY !== this.currentSceneBaseY ||
-@@ -898,6 +964,7 @@ export class MapManager<T extends MapSquare> {
+@@ -915,6 +981,7 @@ export class MapManager<T extends MapSquare> {
                      if (
                          cullRange >= 0 &&
                          mapId !== ownMapId &&
@@ -374,7 +374,7 @@ index 615a76ef39..841e6f7f4e 100644
                          (useSquareFootprint ? !this.isMapInView(mapId) : getMapDistanceSq(posX, posZ, mx, my) > cullSq)
                      ) {
                          continue;
-@@ -930,7 +997,7 @@ export class MapManager<T extends MapSquare> {
+@@ -947,7 +1014,7 @@ export class MapManager<T extends MapSquare> {
              // reflect the previous frame. Use the scene base center instead — it is
              // already updated by the network layer before rendering.
              const priorityMapId =
@@ -383,7 +383,7 @@ index 615a76ef39..841e6f7f4e 100644
              for (let i = 1; i < this.gridMapCount; i++) {
                  if (this.gridMapIds[i] === priorityMapId) {
                      const tmp = this.gridMapIds[0];
-@@ -955,6 +1022,9 @@ export class MapManager<T extends MapSquare> {
+@@ -972,6 +1039,9 @@ export class MapManager<T extends MapSquare> {
              if (!this.activeGridMapIdSet.has(mapId)) this.gridTransitionPending = true;
              if (this.requiresFullDetail(mapId)) this.loadMap(mapId >> 8, mapId & 0xff, !!this.mapSquares.get(mapId)?.farOnly, this.gridRevision);
          }
@@ -393,8 +393,8 @@ index 615a76ef39..841e6f7f4e 100644
          for (let i = 0; i < this.gridMapCount; i++) {
              const mapId = this.gridMapIds[i];
              if (this.isMapInView(mapId) && !this.requiresFullDetail(mapId)) {
-@@ -965,7 +1035,7 @@ export class MapManager<T extends MapSquare> {
-
+@@ -982,7 +1052,7 @@ export class MapManager<T extends MapSquare> {
+ 
          const foregroundReady = this.isTargetGridReady(frameCount);
          if (foregroundReady) this.viewJumped = false;
 -        if (this.gridTransitionPending && foregroundReady) {
@@ -403,7 +403,7 @@ index 615a76ef39..841e6f7f4e 100644
          } else if (foregroundReady && this.streamingPolicy?.retainOffscreen === false) {
              // A preload already running when the memory mode switched may finish after publication.
 diff --git a/client/game/OsrsClient.ts b/client/game/OsrsClient.ts
-index cff9001563..38ca5ce46a 100644
+index 1fa90ab69e..0e178170ef 100644
 --- a/client/game/OsrsClient.ts
 +++ b/client/game/OsrsClient.ts
 @@ -1,4 +1,5 @@
@@ -412,7 +412,7 @@ index cff9001563..38ca5ce46a 100644
  import { ObjStackability } from "../rs/config/objtype/ObjStackability";
  import { toggleDisplayFps } from "./performance/DisplayFps";
  import {
-@@ -285,6 +286,7 @@ import {
+@@ -287,6 +288,7 @@ import {
  } from "../ui/ScreenBrightness";
  import {
      setHelmSteeringHandler,
@@ -420,7 +420,7 @@ index cff9001563..38ca5ce46a 100644
      setNpcExamineIdResolver,
      setSpellSelectionClearHandler,
      setSpellSelectionResolver,
-@@ -737,6 +739,7 @@ export class OsrsClient {
+@@ -755,6 +757,7 @@ export class OsrsClient {
      readonly sidebar: SidebarStore;
      readonly runeLite: RuneLite;
      readonly clientPlugins: ClientPluginManager = new ClientPluginManager();
@@ -428,7 +428,7 @@ index cff9001563..38ca5ce46a 100644
      readonly modelHighlightManager = new ModelHighlightManager();
      private highlightedAgilityCourse: number | undefined;
      readonly tileHighlightManager: TileHighlightManager = new TileHighlightManager();
-@@ -1555,6 +1558,9 @@ export class OsrsClient {
+@@ -1577,6 +1580,9 @@ export class OsrsClient {
          // core plugins (constructed inside the injector, enabled ones started).
          // Edit mode loads none, so the editor runs without their per-frame work.
          const editMode = isMapEditorUrl();
@@ -438,10 +438,10 @@ index cff9001563..38ca5ce46a 100644
          this.runeLite = RuneLite.start(this, !editMode);
          this.loginRenderer.loginStretch = () => this.clientPlugins.loginStretch();
          // Menus are built in pure modules (ui/menu, widgets/menu); they reach the plugins here.
-@@ -4525,12 +4531,12 @@ export class OsrsClient {
+@@ -4502,12 +4508,12 @@ export class OsrsClient {
          // OSRS sends 2 for a Ctrl+Shift click; the server decides what it means (a staff teleport).
          const ctrlShiftHeld = ClientState.isCtrlPressed() && ClientState.isShiftPressed();
-
+ 
 -        // Keep client destination marker parity (destinationX/Y are local coords relative to scene base).
 -        try {
 +        // A mount can choose a reachable endpoint that differs from the requested tile.
@@ -451,19 +451,20 @@ index cff9001563..38ca5ce46a 100644
              ClientState.setDestination(localX, localY);
 -        } catch {}
 +        }
-
+ 
          // OSRS visual feedback: show the mouse cross immediately on click.
          try {
-@@ -5612,7 +5618,7 @@ export class OsrsClient {
-             this.playerEcs.setHeadIconPk(ecsIndex, pa.headIcons.skull ?? -1);
+@@ -5590,7 +5596,8 @@ export class OsrsClient {
              let team = 0;
              try {
--                const equip = Array.isArray(pa?.equip) ? pa.equip : [];
-+                const equip = Array.isArray(appearance.wornEquip) ? appearance.wornEquip : pa.equip;
+                 // The composition's last slot is the beard's, where a Clan wars cape is worn.
+-                const equip = [...(Array.isArray(pa?.equip) ? pa.equip : []), ...pa.compositionItems.values()];
++                const worn = Array.isArray(appearance.wornEquip) ? appearance.wornEquip : pa.equip;
++                const equip = [...worn, ...pa.compositionItems.values()];
                  for (let i = 0; i < equip.length; i++) {
                      const itemId = Number(equip[i]) | 0;
                      if (itemId < 0) continue;
-@@ -5718,7 +5724,7 @@ export class OsrsClient {
+@@ -5696,7 +5703,7 @@ export class OsrsClient {
          // Sync equipment inventory for CS2 scripts if this is for the local player. A transformed
          // player's appearance carries the NPC, not the items: the server sends inventory 94 then.
          if (syncEquipment && !(Number(payload?.npcTransformationId) >= 0)) {
@@ -472,7 +473,7 @@ index cff9001563..38ca5ce46a 100644
          }
          const appearance = new PlayerAppearance(gender, colors, kits, equip, headIcons, payload?.npcTransformationId);
          appearance.pronouns = Number.isInteger(payload?.pronouns) ? payload.pronouns : gender;
-@@ -5923,6 +5929,7 @@ export class OsrsClient {
+@@ -5913,6 +5920,7 @@ export class OsrsClient {
                      }
                  }
                  if (
@@ -480,7 +481,7 @@ index cff9001563..38ca5ce46a 100644
                      localX !== undefined &&
                      localY !== undefined &&
                      localX >= 0 &&
-@@ -7292,6 +7299,7 @@ export class OsrsClient {
+@@ -7292,6 +7300,7 @@ export class OsrsClient {
                  this.widgetManager.tickModelAnimations(1, this.seqTypeLoader);
              } catch {}
              this.runeLite?.postPostClientTick();
@@ -488,7 +489,7 @@ index cff9001563..38ca5ce46a 100644
          }
          // Input must reach the server while scene rendering is still loading or stalled.
          flushPackets();
-@@ -9515,6 +9523,7 @@ export class OsrsClient {
+@@ -9546,6 +9555,7 @@ export class OsrsClient {
       * @param fullReset If true, also clears chat history, vars, and transmit cycles (for full logout to login screen)
       */
      resetWorld(fullReset: boolean = false): void {
@@ -537,7 +538,7 @@ index 0000000000..cba3f3bd1e
 +    }
 +}
 diff --git a/client/game/ecs/NpcEcs.ts b/client/game/ecs/NpcEcs.ts
-index 348b5a3da5..ac57e2d0b7 100644
+index 154d4fa55d..bb36467a06 100644
 --- a/client/game/ecs/NpcEcs.ts
 +++ b/client/game/ecs/NpcEcs.ts
 @@ -1,4 +1,5 @@
@@ -549,7 +550,7 @@ index 348b5a3da5..ac57e2d0b7 100644
 @@ -6,6 +7,19 @@ import type { SeqTypeLoader } from "../../rs/config/seqtype/SeqTypeLoader";
  import { NO_INTERACTION, decodeInteractionIndex } from "../../rs/interaction/InteractionIndex";
  import { getMapSquareId } from "../../rs/map/MapFileIndex";
-
+ 
 +type NpcPresentation = {
 +    x: number;
 +    y: number;
@@ -595,31 +596,31 @@ index 348b5a3da5..ac57e2d0b7 100644
      private capacity: number;
      private freeList: number[] = [];
      private nextId: number = 1; // 0 = invalid
-@@ -385,6 +421,7 @@ export class NpcEcs {
+@@ -388,6 +424,7 @@ export class NpcEcs {
          const id = this.allocId();
          const mid = getMapSquareId(mapX, mapY);
-         this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);
+         this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);this.enabledOps.delete(id);
 +        this.presentations.delete(id);
          this.active[id] = 1;
          this.mapId[id] = mid;
          this.npcTypeId[id] = npcTypeId | 0;
-@@ -451,6 +488,7 @@ export class NpcEcs {
+@@ -454,6 +491,7 @@ export class NpcEcs {
              if (list.length === 0) this.perMap.delete(mid);
          }
-         this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);
+         this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);this.enabledOps.delete(id);
 +        this.presentations.delete(id);
          this.active[id] = 0;
          this.freeList.push(id);
          const sid = this.serverId[id] | 0;
-@@ -558,6 +596,7 @@ export class NpcEcs {
+@@ -561,6 +599,7 @@ export class NpcEcs {
              }
              this.notifyMutation({ kind: "despawn", index: id });
-             this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);
+             this.movementOverrides.delete(id);this.modelHeightOverrides.delete(id);this.fades.delete(id);this.enabledOps.delete(id);
 +            this.presentations.delete(id);
              this.active[id] = 0;
              this.freeList.push(id);
              this.interactionIndex[id] = NO_INTERACTION;
-@@ -581,6 +620,7 @@ export class NpcEcs {
+@@ -584,6 +623,7 @@ export class NpcEcs {
       * Clears all NPCs, mappings, and caches.
       */
      reset(): void {
@@ -627,7 +628,7 @@ index 348b5a3da5..ac57e2d0b7 100644
          // Destroy all NPCs by iterating active ones
          for (let id = 1; id < this.active.length; id++) {
              if (this.active[id]) {
-@@ -704,11 +744,12 @@ export class NpcEcs {
+@@ -707,11 +747,12 @@ export class NpcEcs {
          this.worldViewId[id] = viewId | 0;
      }
      getRotation(id: number): number {
@@ -642,7 +643,7 @@ index 348b5a3da5..ac57e2d0b7 100644
      /** Re-points the render type (server transform, or a model customisation's synthetic id). */
      setNpcTypeId(id: number, typeId: number): void {
          const oldId = this.npcTypeId[id] | 0;
-@@ -747,10 +788,10 @@ export class NpcEcs {
+@@ -750,10 +791,10 @@ export class NpcEcs {
          return (this.mapId[id] | 0) & 0xff;
      }
      getWorldX(id: number): number {
@@ -655,7 +656,7 @@ index 348b5a3da5..ac57e2d0b7 100644
      }
      getLocalXForMap(id: number, mapX: number): number {
          return (this.getWorldX(id) - ((mapX | 0) << 13)) | 0;
-@@ -783,7 +824,7 @@ export class NpcEcs {
+@@ -786,7 +827,7 @@ export class NpcEcs {
          return this.frameIndex[id] | 0;
      }
      getMovementFrameIndex(id: number): number {
@@ -664,7 +665,7 @@ index 348b5a3da5..ac57e2d0b7 100644
      }
      isWalking(id: number): boolean {
          return this.useWalkAnim[id] === 1;
-@@ -1249,7 +1290,7 @@ export class NpcEcs {
+@@ -1252,7 +1293,7 @@ export class NpcEcs {
          return this.seqId[id] | 0;
      }
      getMovementSeqId(id: number): number {
@@ -673,15 +674,15 @@ index 348b5a3da5..ac57e2d0b7 100644
      }
      setMovementSeqId(id: number, seqId: number): void {
          this.movementSeqId[id] = seqId | 0;
-@@ -1319,6 +1360,7 @@ export class NpcEcs {
+@@ -1322,6 +1363,7 @@ export class NpcEcs {
          if ((prev | 0) === (sid | 0)) return;
-
+ 
          if (prev > 0) {
 +            this.presentations.delete(id);
              this.notifyMutation({ kind: "despawn", index: id });
              this.serverIdLookup.delete(prev);
              this.onServerUnmapped?.(prev);
-@@ -1328,6 +1370,7 @@ export class NpcEcs {
+@@ -1331,6 +1373,7 @@ export class NpcEcs {
          if (sid > 0) {
              const existing = this.serverIdLookup.get(sid);
              if (existing !== undefined && (existing | 0) !== (id | 0)) {
@@ -689,8 +690,8 @@ index 348b5a3da5..ac57e2d0b7 100644
                  this.notifyMutation({ kind: "despawn", index: existing });
                  // Transfer mapping ownership without treating this server id as "unmapped".
                  this.serverId[existing | 0] = 0;
-@@ -1564,6 +1607,7 @@ export class NpcEcs {
-
+@@ -1578,6 +1621,7 @@ export class NpcEcs {
+ 
      /** The NPC's transparency at a client cycle (0 opaque, 255 invisible). */
      getTransparency(i: number, cycle: number): number {
 +        if (this.getPresentationScale(i) === 0) return 255;
@@ -710,7 +711,7 @@ index b99150de02..b7147f2617 100644
 @@ -26,7 +27,29 @@ type PlayerAnimSet = Partial<Record<PlayerAnimKey, number | undefined>>;
  type InteractionOrientationProvider = (ecsIndex: number) => number | undefined;
  const FIRST_PERSON_ARMS_BACK_OFFSET = 32;
-
+ 
 +export type PoseTransition = { toSeqId: number; toFrame: number; alpha: number };
 +
 +type PlayerPresentation = {
@@ -742,7 +743,7 @@ index b99150de02..b7147f2617 100644
          this.setRotationOverride(index, undefined);
          this.continuousPositions.delete(index);
 +        this.presentations.delete(index);
-
+ 
          this.serverIdToIndex.delete(serverId);
          this.indexToServerId.delete(index);
 @@ -433,6 +457,7 @@ export class PlayerEcs {
@@ -754,7 +755,7 @@ index b99150de02..b7147f2617 100644
          const serverIds = Array.from(this.serverIdToIndex.keys());
          for (const serverId of serverIds) {
 @@ -664,10 +689,14 @@ export class PlayerEcs {
-
+ 
      /** The position to use: the cycle's, or while a frame is drawn the one it shows. */
      getX(i: number): number {
 +        const presentation = this.presentations.get(i);
@@ -789,7 +790,7 @@ index b99150de02..b7147f2617 100644
      }
 @@ -1664,6 +1696,8 @@ export class PlayerEcs {
      clearContinuousPosition(i: number): void { this.continuousPositions.delete(i); }
-
+ 
      isMoving(i: number): boolean {
 +        const presentation = this.presentations.get(i);
 +        if (presentation) return presentation.moving;
@@ -797,7 +798,7 @@ index b99150de02..b7147f2617 100644
          if (continuous) return continuous.moving && this.canContinuousMove(i);
          const t = (this.srvT?.[i] as number) ?? 1.0;
 diff --git a/client/game/plugins/ClientPluginManager.ts b/client/game/plugins/ClientPluginManager.ts
-index f9014dfe66..bc4fb96b81 100644
+index 6262ac0086..ab782ef827 100644
 --- a/client/game/plugins/ClientPluginManager.ts
 +++ b/client/game/plugins/ClientPluginManager.ts
 @@ -25,7 +25,7 @@ import type { ClientGroundItemStack, GroundItemOverlayEntry } from "../data/grou
@@ -809,7 +810,7 @@ index f9014dfe66..bc4fb96b81 100644
  import type { RoofCutawayContext, RoofTile } from "../roof/RoofVisibility";
  import type { HdOptions } from "./hd/HdConfig";
  import type { HdColorGradeOptions } from "./hd/HdColorGrade";
-@@ -295,6 +295,10 @@ export interface ClientPlugin {
+@@ -297,6 +297,10 @@ export interface ClientPlugin {
      hideActor?(kind: "player" | "npc", index: number): boolean;
      /** Cache and renderer initialization completed successfully. */
      clientReady?(signal: AbortSignal): void;
@@ -820,9 +821,9 @@ index f9014dfe66..bc4fb96b81 100644
      scenerySettings?(): ScenerySettings | undefined;
      cosmeticNpcs?(): readonly CosmeticNpc[];
      /** Return true to defer an accepted login's handshake to a plugin. */
-@@ -462,6 +466,35 @@ export interface ClientPlugin {
+@@ -464,6 +468,35 @@ export interface ClientPlugin {
  }
-
+ 
  export class ClientPluginManager {
 +    worldInputPresentation(): WorldInputPresentation | undefined {
 +        for (const plugin of this.implementing("worldInputPresentation")) {
@@ -2578,7 +2579,7 @@ index 0000000000..8254cd3b8b
 +    }
 +}
 diff --git a/client/game/scene/SceneRaycaster.ts b/client/game/scene/SceneRaycaster.ts
-index f57914ea58..522298a7e7 100644
+index 700f4ac8fe..c204764cd5 100644
 --- a/client/game/scene/SceneRaycaster.ts
 +++ b/client/game/scene/SceneRaycaster.ts
 @@ -1,3 +1,4 @@
@@ -2586,7 +2587,7 @@ index f57914ea58..522298a7e7 100644
  import { tileSurfaceKind } from "./TileSurface";
  import { getMapWarpActions } from "../../common/gamemode/GamemodeContentStore";
  import { mat4, vec3 } from "gl-matrix";
-@@ -19,6 +20,7 @@ import { WebGLMapSquare } from "../../render/WebGLMapSquare";
+@@ -20,6 +21,7 @@ import { WebGLMapSquare } from "../../render/WebGLMapSquare";
  import type { LocAnimated } from "../../render/loc/LocAnimated";
  import { npcFootprint, playerFootprint } from "./ActorFootprint";
  import { interpolateActorHeight, interpolateTerrainHeight, sampleActorHeightForWorldTile, sampleBridgeHeightForWorldTile } from "./BridgeHeightSampler";
@@ -2594,16 +2595,16 @@ index f57914ea58..522298a7e7 100644
  import {
      BridgePlaneStrategy,
      resolveGroundItemStackPlane,
-@@ -94,6 +96,8 @@ export interface SceneRaycastOptions {
-     locPlaneLimit?: number;
-     /** Include decorative scenery and ignore separate boat scenes for roof hover. */
-     roofHover?: boolean;
+@@ -100,6 +102,8 @@ export interface SceneRaycastOptions {
+      * either axis. As in RuneLite, boats' own locs and a player aboard one have no limit.
+      */
+     sceneryRange?: number;
 +    /** Include noninteractive roof geometry in a surface pick. */
 +    includeRoofSurfaces?: boolean;
  }
-
+ 
  export class SceneRaycaster {
-@@ -185,6 +189,8 @@ export class SceneRaycaster {
+@@ -194,6 +198,8 @@ export class SceneRaycaster {
       * GPU plugin's while it is on.
       */
      private drawDistance(): number {
@@ -2612,10 +2613,10 @@ index f57914ea58..522298a7e7 100644
          const explicit = getPerformancePolicy().explicitDrawDistance;
          if (explicit !== null) {
              const max = this.osrsClient.clientPlugins.hdEnabled() ? MAX_HD_DRAW_DISTANCE : 90;
-@@ -325,10 +331,12 @@ export class SceneRaycaster {
+@@ -334,10 +340,12 @@ export class SceneRaycaster {
          this.resolvedLocTypeCache.clear();
          this.mouseFrameRay = undefined;
-
+ 
 +        const includeRoofSurfaces = options?.includeRoofSurfaces === true;
 +        const drawDistance = this.drawDistance();
          const maxDistance =
@@ -2626,7 +2627,7 @@ index f57914ea58..522298a7e7 100644
          if (!Number.isFinite(maxDistance) || maxDistance <= 0) {
              return hits;
          }
-@@ -383,7 +391,7 @@ export class SceneRaycaster {
+@@ -395,7 +403,7 @@ export class SceneRaycaster {
                  fogCutoff = fogShape.fogEnd;
                  fogCircle = { fogHeight: fogShape.fogHeight, fogBaseHeight: fogShape.fogBaseHeight || 0 };
              } else {
@@ -2635,17 +2636,37 @@ index f57914ea58..522298a7e7 100644
                  if (Number.isFinite(fogEnd) && fogEnd >= 0) {
                      fogCutoff = fogEnd;
                  }
-@@ -427,7 +435,8 @@ export class SceneRaycaster {
-             // Ground/OBJ hits via tile traversal in this map along the ray segment [tEnter, tExit]
-             // Collect ground items and LOCs via efficient DDA tile traversal
-             // (only visits tiles the ray actually passes through)
--            this.traverseMapTiles(map, effectiveRay, tEnter, tExit, maxDistance, hits, basePlane, locPlaneLimit, options?.roofHover);
-+            this.traverseMapTiles(map, effectiveRay, tEnter, tExit, maxDistance, hits,
-+                basePlane, locPlaneLimit, options?.roofHover, includeRoofSurfaces);
-
-             // NPC hits for this map (3D AABB in world space)
-             if (locPlaneLimit === undefined) this.collectNpcHitsForMap(map, effectiveRay, maxDistance, hits, basePlane);
-@@ -519,6 +528,7 @@ export class SceneRaycaster {
+@@ -449,10 +457,10 @@ export class SceneRaycaster {
+             if (squareInArea < 0) {
+                 // Nothing of this square is drawn but its actors.
+             } else if (sceneryRange === undefined) {
+-                this.traverseMapTiles(map, effectiveRay, tEnter, tExit, maxDistance, hits, basePlane, locPlaneLimit, options?.roofHover);
++                this.traverseMapTiles(map, effectiveRay, tEnter, tExit, maxDistance, hits, basePlane, locPlaneLimit, options?.roofHover, includeRoofSurfaces);
+             } else {
+                 this.collectSceneryInRange(map, effectiveRay, tEnter, tExit, maxDistance, hits, sceneryCenter!, sceneryRange,
+-                    basePlane, locPlaneLimit, options?.roofHover);
++                    basePlane, locPlaneLimit, options?.roofHover, includeRoofSurfaces);
+             }
+ 
+             if (squareInArea === 0) {
+@@ -560,6 +568,7 @@ export class SceneRaycaster {
+         basePlane?: number,
+         locPlaneLimit?: number,
+         roofHover = false,
++        includeRoofSurfaces = false,
+     ): void {
+         // One more tile, so rounding at the box's edge can't drop the outermost tile.
+         const reach = range + LOC_SEARCH_RANGE + 1;
+@@ -574,7 +583,7 @@ export class SceneRaycaster {
+         if (tNear > tFar) return;
+ 
+         let write = hits.length;
+-        this.traverseMapTiles(map, ray, tNear, tFar, maxDistance, hits, basePlane, locPlaneLimit, roofHover);
++        this.traverseMapTiles(map, ray, tNear, tFar, maxDistance, hits, basePlane, locPlaneLimit, roofHover, includeRoofSurfaces);
+         for (let i = write; i < hits.length; i++) {
+             const hit = hits[i];
+             if (Math.max(Math.abs(hit.tileX! - center.x), Math.abs(hit.tileY! - center.y)) <= range) {
+@@ -594,6 +603,7 @@ export class SceneRaycaster {
          basePlane?: number,
          locPlaneLimit?: number,
          roofHover = false,
@@ -2653,7 +2674,7 @@ index f57914ea58..522298a7e7 100644
      ): void {
          const baseX = map.getRenderBaseTileX();
          const baseY = map.getRenderBaseTileY();
-@@ -582,6 +592,7 @@ export class SceneRaycaster {
+@@ -657,6 +667,7 @@ export class SceneRaycaster {
                  movedX,
                  movedY,
                  lastPlanes,
@@ -2661,7 +2682,7 @@ index f57914ea58..522298a7e7 100644
              );
              if (tileX === endTileX && tileY === endTileY) break;
              if (nextX < nextY) {
-@@ -618,6 +629,7 @@ export class SceneRaycaster {
+@@ -693,6 +704,7 @@ export class SceneRaycaster {
          movedX = 0,
          movedY = 0,
          lastPlanes = -1,
@@ -2669,39 +2690,39 @@ index f57914ea58..522298a7e7 100644
      ): number {
          const local = this.getMapLocalTile(map, worldTileX, worldTileY);
          if (!local) {
-@@ -771,8 +783,8 @@ export class SceneRaycaster {
+@@ -846,8 +858,10 @@ export class SceneRaycaster {
                          // Loc id 0 is a real loc (Dwarf Cannon's remains multiloc).
                          if (!(locId >= 0)) continue;
                          const locType = this.getResolvedLocType(locId, resolvedLocTypes);
 -                        if (!locType || (!roofHover && !this.isLocTypeInteractive(locType) &&
 -                            !getMapWarpActions(locId, anchorWorldX, anchorWorldY, level))) continue;
 +                        if (!locType) continue;
-+
-
++                        const pickable = roofHover || this.isLocTypeInteractive(locType) ||
++                            !!getMapWarpActions(locId, anchorWorldX, anchorWorldY, level);
++                        if (!pickable && !includeRoofSurfaces) continue;
+ 
                          // Type/rotations are fetched only for an anchor with a loc worth testing.
                          if (!usePacked && locTypeRots === undefined) {
-@@ -784,6 +796,10 @@ export class SceneRaycaster {
+@@ -859,6 +873,8 @@ export class SceneRaycaster {
                                  : LocModelType.NORMAL;
                          const { modelType, rawRotation, modelRotation } =
                              this.decodeLocModelTypeRotation(packedTypeRot);
-+                        const roofSurface = includeRoofSurfaces && modelType >= LocModelType.ROOF_SLOPED &&
-+                            modelType <= LocModelType.ROOF_SLOPED_OVERHANG_HARD_OUTER_CORNER;
-+                        if (!roofHover && !roofSurface && !this.isLocTypeInteractive(locType) &&
-+                            !getMapWarpActions(locId, anchorWorldX, anchorWorldY, level)) continue;
-
++                        if (!pickable && (modelType < LocModelType.ROOF_SLOPED ||
++                            modelType > LocModelType.ROOF_SLOPED_OVERHANG_HARD_OUTER_CORNER)) continue;
+ 
                          // The scene places a loc by the footprint of the id the map holds, as
                          // SceneBuilder.addLoc does; a multiloc's current form (locType) only
-@@ -894,8 +910,7 @@ export class SceneRaycaster {
+@@ -969,8 +985,7 @@ export class SceneRaycaster {
          basePlane?: number,
      ): void {
          const npcEcs = this.osrsClient.npcEcs;
 -        const ids = npcEcs.queryByMap(map.mapX, map.mapY);
 -        if (!ids || ids.length === 0) return;
 +        const ids = queryNpcsForRenderMap(this.mapManager, map, npcEcs);
-
+ 
          const mapId = map.id;
-
-@@ -905,7 +920,8 @@ export class SceneRaycaster {
+ 
+@@ -980,7 +995,8 @@ export class SceneRaycaster {
              // Ignore NPCs that are no longer linked to a server entity; these can
              // linger temporarily in the ECS when their map is unstreamed.
              if (!npcEcs.isActive(ecsId) || !npcEcs.isLinked(ecsId)) continue;
@@ -2709,9 +2730,9 @@ index f57914ea58..522298a7e7 100644
 +            if (npcEcs.isPresentationDeparting?.(ecsId)) continue;
 +            if (!hasWorldPresentation(npcEcs, ecsId) && (npcEcs.getMapId(ecsId) | 0) !== mapId) continue;
              if ((npcEcs.getWorldViewId?.(ecsId) ?? -1) >= 0) continue;
-
+ 
              const worldX = (npcEcs.getWorldX(ecsId) | 0) / 128.0;
-@@ -937,7 +953,8 @@ export class SceneRaycaster {
+@@ -1012,7 +1028,8 @@ export class SceneRaycaster {
              const reach = size * 0.5 + heightTiles;
              if (!rayCrossesFootprint(ray, worldX - reach, worldZ - reach, worldX + reach, worldZ + reach)) continue;
              const groundY = this.sampleStandingHeightAt(worldX, worldZ, npcPlane | 0,
@@ -2721,9 +2742,9 @@ index f57914ea58..522298a7e7 100644
              const coarse = rayBoxEntry(
                  ray,
                  worldX - reach, groundY - heightTiles * 1.5 - 0.5, worldZ - reach,
-@@ -1146,7 +1163,9 @@ export class SceneRaycaster {
+@@ -1221,7 +1238,9 @@ export class SceneRaycaster {
                  if (!rayCrossesFootprint(ray, minX, minZ, maxX, maxZ)) continue;
-
+ 
                  // The deck scene gives the height; the box goes where the deck is drawn.
 -                const groundY = this.sampleStandingHeightAt(px / 128.0, py / 128.0, playerPlane | 0, playerFootprint(pe, pid));
 +                const serverId = pe.getServerIdForIndex?.(pid);
@@ -2733,20 +2754,20 @@ index f57914ea58..522298a7e7 100644
                  const minY = Math.min(groundY, topY);
                  const maxY = Math.max(groundY, topY);
 diff --git a/client/game/sync/AppearanceDecoder.ts b/client/game/sync/AppearanceDecoder.ts
-index 4fcd25fda5..7b5aa8d229 100644
+index 797b308294..89c6d1fed7 100644
 --- a/client/game/sync/AppearanceDecoder.ts
 +++ b/client/game/sync/AppearanceDecoder.ts
-@@ -247,7 +247,7 @@ export function decodeAppearanceBinary(buffer: Uint8Array): DecodedAppearance |
+@@ -290,7 +290,7 @@ export function decodeAppearanceBinary(buffer: Uint8Array): DecodedAppearance |
              }
          }
-
+ 
 -        // 5. Secondary equipment array (12 slots)
 +        // 5. Secondary equipment array (12 wire slots), used for worn gear.
          const secondaryEquipment: number[] = new Array(EQUIPMENT_SLOTS).fill(-1);
          if (npcTransformationId === -1) {
              for (let slot = 0; slot < EQUIPMENT_SLOTS; slot++) {
 diff --git a/client/game/sync/PlayerSyncManager.ts b/client/game/sync/PlayerSyncManager.ts
-index a5a8f77b0d..5aeced7627 100644
+index e764677ff1..4fc76319ae 100644
 --- a/client/game/sync/PlayerSyncManager.ts
 +++ b/client/game/sync/PlayerSyncManager.ts
 @@ -1,3 +1,4 @@
@@ -2766,22 +2787,22 @@ index a5a8f77b0d..5aeced7627 100644
 @@ -662,6 +663,14 @@ export class PlayerSyncManager {
              const decoded = decodeAppearanceBinary(appearance.payload);
              if (!decoded) return;
-
+ 
 +            const equip = decoded.equipment.slice();
 +            if (decoded.ammoItemId > 0) equip[EquipmentSlot.AMMO] = decoded.ammoItemId;
 +            const wornEquip = equip.map((itemId, slot) =>
 +                decoded.secondaryEquipment[EquipToDisplaySlot[slot]] ?? itemId);
 +            const equipQty = new Array<number>(14).fill(0);
-+            equipQty[EquipmentSlot.WEAPON] = decoded.weaponQuantity;
-+            equipQty[EquipmentSlot.AMMO] = decoded.ammoQuantity;
++            equipQty[EquipmentSlot.WEAPON] = Math.max(0, decoded.weaponQuantity | 0);
++            equipQty[EquipmentSlot.AMMO] = Math.max(0, decoded.ammoQuantity | 0);
 +
              // Convert to the format expected by onAppearanceUpdate
              const data = {
                  name: decoded.name,
-@@ -674,22 +683,9 @@ export class PlayerSyncManager {
-                     npcTransformationId: decoded.npcTransformationId,
+@@ -675,22 +684,9 @@ export class PlayerSyncManager {
                      colors: decoded.colors,
                      kits: decoded.kits,
+                     jawItem: decoded.jawItemId,
 -                    equip: (() => {
 -                        // Ammo is not part of the 12-slot composition wire format; splice the
 -                        // separately-carried ammo item id into slot 10 (EquipmentSlot.AMMO) so
@@ -2805,10 +2826,10 @@ index a5a8f77b0d..5aeced7627 100644
                          prayer: decoded.headIconPrayer,
                          skull: decoded.headIconPk >= 0 ? decoded.headIconPk : undefined,
 diff --git a/client/game/worker/RenderDataWorker.ts b/client/game/worker/RenderDataWorker.ts
-index e6935de24c..e0b3c51ae5 100644
+index 8509f36a06..eff35ef130 100644
 --- a/client/game/worker/RenderDataWorker.ts
 +++ b/client/game/worker/RenderDataWorker.ts
-@@ -387,7 +387,7 @@ const worker = {
+@@ -390,7 +390,7 @@ const worker = {
                  state.worldMapTiles?.invalidate();
                  state.npcPoses?.invalidate();
              }
@@ -2818,7 +2839,7 @@ index e6935de24c..e0b3c51ae5 100644
                  state.seqFrameLoader.clearCache();
                  state.npcPoses?.invalidate();
 diff --git a/client/game/worker/RenderDataWorkerPool.ts b/client/game/worker/RenderDataWorkerPool.ts
-index 95cbf24ab3..3acd732e26 100644
+index 210642b7fa..d6e9ad9ced 100644
 --- a/client/game/worker/RenderDataWorkerPool.ts
 +++ b/client/game/worker/RenderDataWorkerPool.ts
 @@ -1,3 +1,4 @@
@@ -2826,7 +2847,7 @@ index 95cbf24ab3..3acd732e26 100644
  import type { SampledAnimationDataset } from "../../common/gamemode/GamemodeContentStore";
  import { SampledAnimationRegistry } from "../../custom/animations/SampledAnimationRegistry";
  import { CustomAnimationRegistry } from "../../custom/animations/CustomAnimationRegistry";
-@@ -90,6 +91,8 @@ export class RenderDataWorkerPool {
+@@ -104,6 +105,8 @@ export class RenderDataWorkerPool {
                  { key: "customModels", rows: CustomModelRegistry.getAll() },
                  { key: "customDefinitions", rows: getCustomDefinitions() },
                  { key: "customAnimations", rows: CustomAnimationRegistry.rows() },
@@ -2835,7 +2856,7 @@ index 95cbf24ab3..3acd732e26 100644
              ] });
          });
          this.sampledRevision = -1;
-@@ -237,7 +240,7 @@ export class RenderDataWorkerPool {
+@@ -287,7 +290,7 @@ export class RenderDataWorkerPool {
          this.npcPoseWorkers.set(descriptor, reservation);
          (descriptor.runningTasks ??= []).push(reservation.task);
          const generation = this.npcPoseGeneration;
@@ -2844,7 +2865,7 @@ index 95cbf24ab3..3acd732e26 100644
          if (this.npcPoseModelsRevision !== contentRevision) {
              this.npcPoseModelsRevision = contentRevision;
              const payload = { gamemodeId: "custom-items", datasets: [
-@@ -245,6 +248,8 @@ export class RenderDataWorkerPool {
+@@ -295,6 +298,8 @@ export class RenderDataWorkerPool {
                  { key: "customModels", rows: CustomModelRegistry.getAll() },
                  { key: "customDefinitions", rows: getCustomDefinitions() },
                  { key: "customAnimations", rows: CustomAnimationRegistry.rows() },
@@ -2865,12 +2886,12 @@ index b7e9cd8a3f..d1f3262f82 100644
 +        this.buffer.writeByte(HANDSHAKE_CAPABILITY_RIG_ANIMATIONS);
          return this.buffer.toPacket(ClientPacketId.HANDSHAKE);
      }
-
+ 
 diff --git a/client/network/serverConnection/handlers/inboundUi.ts b/client/network/serverConnection/handlers/inboundUi.ts
-index d886454cf9..302f50e22a 100644
+index 51c9bb3555..edb71e3335 100644
 --- a/client/network/serverConnection/handlers/inboundUi.ts
 +++ b/client/network/serverConnection/handlers/inboundUi.ts
-@@ -323,12 +323,11 @@ export function handleInboundUi(msg: any): boolean {
+@@ -324,12 +324,11 @@ export function handleInboundUi(msg: any): boolean {
              const g: any = (typeof window !== "undefined" ? window : globalThis) as any;
              const mv = g?.__osrsClient;
              const animations = datasets?.some((dataset: any) => dataset.key === "customAnimations");
@@ -2887,7 +2908,7 @@ index d886454cf9..302f50e22a 100644
                  // Actor poses can refresh without restarting the map load.
                  mv?.renderer?.invalidateAnimationCaches?.();
              }
-@@ -344,7 +343,7 @@ export function handleInboundUi(msg: any): boolean {
+@@ -345,7 +344,7 @@ export function handleInboundUi(msg: any): boolean {
                  }
              }
              const otherDatasets = datasets?.filter((dataset: any) => dataset.key !== "customSampledAnimations");
@@ -2898,17 +2919,16 @@ index d886454cf9..302f50e22a 100644
                  mv?.workerPool?.runAll((worker: any) => worker.setCustomContent(payload))
 diff --git a/client/render/ActorPresentationPacking.ts b/client/render/ActorPresentationPacking.ts
 new file mode 100644
-index 0000000000..1435183224
+index 0000000000..83430a7aac
 --- /dev/null
 +++ b/client/render/ActorPresentationPacking.ts
-@@ -0,0 +1,8 @@
-+/** Use spare bits in the rotation and HSL words, preserving the fade and footprint. */
+@@ -0,0 +1,7 @@
++/** Three spare rotation bits and two hue/saturation bits. The luminance word carries the water flag. */
 +export function packNpcPresentationScale(data: Uint16Array, offset: number, scale: number | undefined): void {
 +    if (scale === undefined || !Number.isFinite(scale) || scale >= 1) return;
-+    const shrink = Math.round((1 - Math.max(0, scale)) * 63);
++    const shrink = Math.round((1 - Math.max(0, scale)) * 31);
 +    data[offset + 2] |= (shrink & 7) << 13;
 +    data[offset + 4] |= ((shrink >> 3) & 3) << 14;
-+    data[offset + 5] |= ((shrink >> 5) & 1) << 15;
 +}
 diff --git a/client/render/FollowFocal.ts b/client/render/FollowFocal.ts
 index e901fe6c7a..aa8ff27e38 100644
@@ -2938,39 +2958,12 @@ index e901fe6c7a..aa8ff27e38 100644
          state.followCamFocalXSub += dx * factor;
          state.followCamFocalZSub += dz * factor;
      }
-diff --git a/client/render/MapGeometryUpload.ts b/client/render/MapGeometryUpload.ts
-index f144711f7f..27e3c0c930 100644
---- a/client/render/MapGeometryUpload.ts
-+++ b/client/render/MapGeometryUpload.ts
-@@ -32,11 +32,11 @@ export class MapGeometryUpload<T> {
-         private readonly release: (buffer: T) => void,
-     ) {}
-
--    step(): boolean {
-+    step(frameBytes = MapGeometryUpload.FRAME_BYTES, frameMs = 2): boolean {
-         const start = performance.now();
-         let copied = 0;
-         while (this.sourceIndex < this.sources.length) {
--            const remaining = Math.floor((MapGeometryUpload.FRAME_BYTES - copied) / 4) * 4;
-+            const remaining = Math.floor((frameBytes - copied) / 4) * 4;
-             if (remaining === 0) break;
-             const source = this.sources[this.sourceIndex];
-             let buffer = this.buffers.get(source.data);
-@@ -52,7 +52,7 @@ export class MapGeometryUpload<T> {
-                 this.sourceIndex++;
-                 this.offset = 0;
-             }
--            if (copied >= MapGeometryUpload.FRAME_BYTES || performance.now() - start >= 2) break;
-+            if (copied >= frameBytes || performance.now() - start >= frameMs) break;
-         }
-         return this.sourceIndex === this.sources.length;
-     }
 diff --git a/client/render/RenderDistancePolicy.ts b/client/render/RenderDistancePolicy.ts
 index 0c30ee4d01..b48e5dbf12 100644
 --- a/client/render/RenderDistancePolicy.ts
 +++ b/client/render/RenderDistancePolicy.ts
 @@ -13,10 +13,11 @@ export function resolveMapLoadingPadding(client: {
-
+ 
      clientPlugins: {
          scenerySettings?(): ScenerySettings | undefined;
 +        renderDistanceOverride?(): number | undefined;
@@ -2982,28 +2975,6 @@ index 0c30ee4d01..b48e5dbf12 100644
          const hd = client.clientPlugins.hdSettings?.();
          if (hd?.expandedMapLoadingChunks !== undefined) return hd.lowMemoryMode ? 0 : hd.expandedMapLoadingChunks;
      }
-diff --git a/client/render/WebGLMapSquare.ts b/client/render/WebGLMapSquare.ts
-index afbeec4396..4a34612066 100644
---- a/client/render/WebGLMapSquare.ts
-+++ b/client/render/WebGLMapSquare.ts
-@@ -378,7 +378,7 @@ export class WebGLMapSquare {
-     private static readonly pendingGeometry = new Map<SdMapData,
-         { app: PicoApp; upload: MapGeometryUpload<VertexBuffer> }>();
-
--    static prepareLoad(app: PicoApp, data: SdMapData): boolean {
-+    static prepareLoad(app: PicoApp, data: SdMapData, budgetScale = 1): boolean {
-         prepareMapTriangleCorners(data);
-         let pending = this.pendingGeometry.get(data);
-         if (!pending) {
-@@ -392,7 +392,7 @@ export class WebGLMapSquare {
-             this.pendingGeometry.set(data, pending);
-         }
-         try {
--            return pending.upload.step();
-+            return pending.upload.step(MapGeometryUpload.FRAME_BYTES * budgetScale, 2 * budgetScale);
-         } catch (error) {
-             this.cancelPreparedLoad(data);
-             throw error;
 diff --git a/client/render/npc/DynamicNpcAnimLoader.ts b/client/render/npc/DynamicNpcAnimLoader.ts
 index 0a155432ab..a6ad7b930f 100644
 --- a/client/render/npc/DynamicNpcAnimLoader.ts
@@ -3015,14 +2986,14 @@ index 0a155432ab..a6ad7b930f 100644
 +import { RigAnimationRegistry } from "../../custom/animations/RigAnimationRegistry";
  import { hdAuthoredFaceProfileIndex } from "../../game/plugins/hd/HdFaceOverrides";
  import { hdVoidNpcProfile } from "../../game/plugins/hd/HdVoidMaterial";
-
+ 
 @@ -64,7 +65,7 @@ export function npcBaseFrameRequest(npcTypeId: number, faceProfile?: number): Np
  }
-
+ 
  type AppearanceInputs = readonly [id: number, modelIds: unknown, recolorFrom: unknown, recolorTo: unknown,
 -    retextureFrom: unknown, retextureTo: unknown, ambient: number, contrast: number, widthScale: number, heightScale: number];
 +    retextureFrom: unknown, retextureTo: unknown, ambient: number, contrast: number, widthScale: number, heightScale: number, modelFaceFilter: NpcType["modelFaceFilter"]];
-
+ 
  /**
   * Appearance keys by type object and face profile, with the fields each was built from. Every
 @@ -81,12 +82,12 @@ export function npcAppearanceKey(type: NpcType, faceProfile = hdAuthoredFaceProf
@@ -3040,7 +3011,7 @@ index 0a155432ab..a6ad7b930f 100644
 +        type.retextureFrom, type.retextureTo, type.ambient, type.contrast, type.widthScale, type.heightScale, type.modelFaceFilter] });
      return key;
  }
-
+ 
 @@ -110,7 +111,7 @@ export class DynamicNpcAnimLoader {
      private contentContext?: string;
      private contextKey?: string;
@@ -3139,7 +3110,7 @@ index 0310d471ea..8b05b3f462 100644
      if (serverId === undefined || !client.playerAnimController) return undefined;
      const action = client.playerAnimController.getSequenceState(serverId);
 diff --git a/client/render/player/PlayerRenderer.ts b/client/render/player/PlayerRenderer.ts
-index 9d42cd4d2f..efed3ecf22 100644
+index e3140618ec..d5cb44fedc 100644
 --- a/client/render/player/PlayerRenderer.ts
 +++ b/client/render/player/PlayerRenderer.ts
 @@ -4,7 +4,7 @@ import { isGearTextureId } from "../../custom/items/GearVisualRegistry";
@@ -3150,9 +3121,9 @@ index 9d42cd4d2f..efed3ecf22 100644
 +import { applyActorPoseTilt, applyInterpolatedFrames, interpolationFrame, interpolationKey, type ActorInterpolation } from "../../rs/model/seq/FrameInterpolation";
  import { vec2 } from "gl-matrix";
  import PicoGL, { DrawCall, Texture, VertexBuffer } from "picogl";
-
-@@ -625,7 +625,7 @@ export class PlayerRenderer {
-
+ 
+@@ -629,7 +629,7 @@ export class PlayerRenderer {
+ 
      /** The group's pose matrices, or undefined when it must be posed on the CPU. */
      private poseFor(batchKey: string, baseRec: any, group: any): Float32Array | undefined {
 -        if (this.removeVertexSnapping === false && !group.interpolation?.base) return undefined;
@@ -3160,7 +3131,7 @@ index 9d42cd4d2f..efed3ecf22 100644
          if (this.removeVertexSnapping !== true && needsWholeNumberPose(group.seqId | 0)) return undefined;
          if (this.preserveVanillaNormals && baseRec.baseModel.faceColors3.includes(-1)) return undefined;
          const cached = this.poseCache.get(batchKey);
-@@ -1631,6 +1631,7 @@ export class PlayerRenderer {
+@@ -1635,6 +1635,7 @@ export class PlayerRenderer {
              const dz = ((baseCenterZ | 0) - ((model as any).zMid | 0)) | 0;
              if ((dx | dz) !== 0) model.translate(dx, 0, dz);
          } catch {}
@@ -3168,18 +3139,16 @@ index 9d42cd4d2f..efed3ecf22 100644
          model.calculateBoundsCylinder();
          r.osrsClient.playerEcs.setAnimatedHeight(pid, model.height);
          const textureLoader = this.renderer.osrsClient.textureLoader;
-@@ -2228,8 +2229,8 @@ export class PlayerRenderer {
-                     r.actorRenderData[offset + 4] = 0;
+@@ -2233,7 +2234,7 @@ export class PlayerRenderer {
                      r.actorRenderData[offset + 5] = 0;
                  }
--                r.actorRenderData[offset + 6] = packFadeAndFootprint(0, playerFootprint(playerEcs, i));
+                 r.actorRenderData[offset + 6] = packFadeAndFootprint(0, playerFootprint(playerEcs, i));
 -                r.actorRenderData[offset + 7] = 0;
-+                r.actorRenderData[offset + 6] = 0;
 +                r.actorRenderData[offset + 7] = r.osrsClient.clientPlugins.playerElevation(playerEcs.getServerIdForIndex(i) ?? -1);
                  r.actorRenderCount++;
              }
              indexInMap++;
-@@ -2286,13 +2287,14 @@ export class PlayerRenderer {
+@@ -2290,13 +2291,14 @@ export class PlayerRenderer {
              );
              const mode: "idle" | "walk" | "run" = moving ? (wantsRun ? "run" : "walk") : "idle";
              // Action `sequence` (server-authored). Movement uses `movementSequence` separately.
@@ -3188,7 +3157,7 @@ index 9d42cd4d2f..efed3ecf22 100644
 +            const actionSeqId = presentationPose?.seqId ?? (peInst.getAnimSeqId(pid) | 0);
              const movementSeqId = peInst.getAnimMovementSeqId(pid) | 0;
              const idleSeqId = peInst.getAnimSeq(pid, "idle") | 0;
-
+ 
 -            const actionDelay = (peInst.getAnimSeqDelay?.(pid) ?? 0) | 0;
 +            const actionDelay = presentationPose ? 0 : ((peInst.getAnimSeqDelay?.(pid) ?? 0) | 0);
              const actionActive = actionSeqId >= 0 && actionDelay === 0;
@@ -3197,9 +3166,9 @@ index 9d42cd4d2f..efed3ecf22 100644
              const useActionSequence = forcedSeq === undefined && actionActive;
              const unanimatedIdle = shouldUseUnanimatedIdlePlayer(
                  activePlayerCount,
-@@ -2304,8 +2306,8 @@ export class PlayerRenderer {
+@@ -2308,8 +2310,8 @@ export class PlayerRenderer {
              );
-
+ 
              let movementFrameIdx = 0;
 -            let actionFrameIdx = 0;
 -            if (!unanimatedIdle) {
@@ -3208,7 +3177,7 @@ index 9d42cd4d2f..efed3ecf22 100644
                  const controller = this.renderer.osrsClient.playerAnimController;
                  const serverId = this.renderer.osrsClient.playerEcs.getServerIdForIndex(pid);
                  if (controller && serverId !== undefined) {
-@@ -2336,7 +2338,7 @@ export class PlayerRenderer {
+@@ -2340,7 +2342,7 @@ export class PlayerRenderer {
                        : movementFrameIdx | 0;
              let overlaySeqId: number | undefined;
              let overlayFrameIdx: number | undefined;
@@ -3217,16 +3186,16 @@ index 9d42cd4d2f..efed3ecf22 100644
                  let canLayer = false;
                  try {
                      const st = this.renderer.osrsClient.seqTypeLoader.load(actionSeqId | 0) as any;
-@@ -2637,13 +2639,14 @@ export class PlayerRenderer {
+@@ -2641,13 +2643,14 @@ export class PlayerRenderer {
                  if (!app) continue;
-
+ 
                  const peInst = r.osrsClient.playerEcs;
 -                const actionSeqId = peInst.getAnimSeqId(pid) | 0;
 +                const presentationPose = peInst.getPresentationPose?.(pid);
 +                const actionSeqId = presentationPose?.seqId ?? (peInst.getAnimSeqId(pid) | 0);
                  const movementSeqId = peInst.getAnimMovementSeqId(pid) | 0;
                  const idleSeqId = peInst.getAnimSeq(pid, "idle") | 0;
-
+ 
 -                const actionDelay = (pe.getAnimSeqDelay?.(pid) ?? 0) | 0;
 +                const actionDelay = presentationPose ? 0 : ((pe.getAnimSeqDelay?.(pid) ?? 0) | 0);
                  const actionActive = actionSeqId >= 0 && actionDelay === 0;
@@ -3235,9 +3204,9 @@ index 9d42cd4d2f..efed3ecf22 100644
                  const useActionSequence = forcedSeq === undefined && actionActive;
                  const unanimatedIdle = shouldUseUnanimatedIdlePlayer(
                      activePlayerCount,
-@@ -2655,8 +2658,8 @@ export class PlayerRenderer {
+@@ -2659,8 +2662,8 @@ export class PlayerRenderer {
                  );
-
+ 
                  let movementFrameIdx = 0;
 -                let actionFrameIdx = 0;
 -                if (!unanimatedIdle) {
@@ -3246,7 +3215,7 @@ index 9d42cd4d2f..efed3ecf22 100644
                      const controller = this.renderer.osrsClient.playerAnimController;
                      const serverId = this.renderer.osrsClient.playerEcs.getServerIdForIndex(pid);
                      if (controller && serverId !== undefined) {
-@@ -2687,7 +2690,7 @@ export class PlayerRenderer {
+@@ -2691,7 +2694,7 @@ export class PlayerRenderer {
                            : movementFrameIdx | 0;
                  let overlaySeqId: number | undefined;
                  let overlayFrameIdx: number | undefined;
@@ -3269,10 +3238,10 @@ index 85b0c5ca7b..50c41f4cd4 100644
              if (pathLength <= 0) {
                  movementSeqId = idleSeqId;
 diff --git a/client/render/render/anim/npc2.ts b/client/render/render/anim/npc2.ts
-index 466781ee20..f6b8bea258 100644
+index fe83fcc01b..292e37d374 100644
 --- a/client/render/render/anim/npc2.ts
 +++ b/client/render/render/anim/npc2.ts
-@@ -490,6 +490,7 @@ export function isNpcAnimationSmoothed(host: WebGLOsrsRendererHost, ecsId: numbe
+@@ -521,6 +521,7 @@ export function isNpcAnimationSmoothed(host: WebGLOsrsRendererHost, ecsId: numbe
      if (!host.osrsClient.clientPlugins.smoothsNpcs()) return false;
      if (!host.dynamicNpcAnimLoader?.isReady()) return false;
      const ecs = host.osrsClient.npcEcs;
@@ -3286,10 +3255,10 @@ index c9c4fbbd85..92349b911c 100644
 +++ b/client/render/render/camera/roof.ts
 @@ -314,6 +314,7 @@ export function getCameraPitchRs(host: WebGLOsrsRendererHost, ): number {
  }
-
+ 
  export function computeFrameRoofPlaneLimit(host: WebGLOsrsRendererHost, ): number {
 +        if (!host.osrsClient.getCameraTargetPosition?.() && host.osrsClient.clientPlugins.cameraPresentation?.()?.roofsVisible) return host.maxLevel;
-
+ 
          const cutaway = selectRoofCutaway(host);
          host.roofCutaway.update(host.mapManager, cutaway);
 diff --git a/client/render/render/camera2.ts b/client/render/render/camera2.ts
@@ -3327,7 +3296,7 @@ index 371e220524..b0887f76b0 100644
 +        const smoothingCycles = presentation
 +            ? easeFollowFocal(host, targetSubX, targetSubZ, followClock, presentation.continuousFollow)
 +            : easeFollowFocal(host, px, py, followClock);
-
+ 
          const focalSubX = host.followCamFocalXSub;
          const focalSubZ = host.followCamFocalZSub;
 @@ -298,7 +303,7 @@ export function updateCameraFollow(host: WebGLOsrsRendererHost, deltaTime?: numb
@@ -3342,14 +3311,14 @@ index 371e220524..b0887f76b0 100644
 @@ -348,7 +353,7 @@ export function updateCameraFollow(host: WebGLOsrsRendererHost, deltaTime?: numb
              return;
          }
-
+ 
 -        const focusHeightTiles = (host.osrsClient.camFollowHeight | 0) / 128.0;
 +        const focusHeightTiles = ((host.osrsClient.camFollowHeight | 0) + (presentation?.elevation ?? 0)) / 128;
          const targetY = playerHeightSample.height - focusHeightTiles;
          camera.setFocalPoint(targetX, targetY, targetZ);
          // Camera Y is purely the orbit position around the focal point; terrain clipping is
 diff --git a/client/render/render/draw.ts b/client/render/render/draw.ts
-index a40e2c3da5..79de0e8d0c 100644
+index e75e3070af..d7472ab59a 100644
 --- a/client/render/render/draw.ts
 +++ b/client/render/render/draw.ts
 @@ -1,3 +1,6 @@
@@ -3358,8 +3327,8 @@ index a40e2c3da5..79de0e8d0c 100644
 +import { packNpcPresentationScale } from "../ActorPresentationPacking";
  import Denque from "denque";
  import { npcFootprint, packFadeAndFootprint } from "../../game/scene/ActorFootprint";
- import { mat4, vec2, vec3, vec4 } from "gl-matrix";
-@@ -292,7 +295,8 @@ export function addNpcRenderData(host: WebGLOsrsRendererHost, map: WebGLMapSquar
+ import { npcWaterFadeBit } from "../../game/scene/ActorWaterFade";
+@@ -294,7 +297,8 @@ export function addNpcRenderData(host: WebGLOsrsRendererHost, map: WebGLMapSquar
                  // Its fade (OSRS npc transparency): 0 opaque to 255 invisible.
                  host.actorRenderData[offset + 6] = packFadeAndFootprint(
                      ecs.getTransparency?.(id, clientCycle) ?? 0, npcFootprint(ecs, host.osrsClient.npcTypeLoader, id));
@@ -3367,12 +3336,12 @@ index a40e2c3da5..79de0e8d0c 100644
 +                packNpcPresentationScale(host.actorRenderData, offset, ecs.getPresentationScale?.(id));
 +                host.actorRenderData[offset + 7] = actorElevation(ecs.getPresentationElevation?.(id));
              }
-
+ 
              host.actorRenderCount = required;
-@@ -324,19 +328,11 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
+@@ -326,19 +330,11 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
              if (batchedIds.has(ecsId) || (ecs.getWorldViewId(ecsId) | 0) >= 0) continue;
              if (!host.getEffectiveNpcType(ecs.getNpcTypeId(ecsId) | 0)) continue;
-
+ 
 -            const ownerMapX = ecs.getMapX(ecsId) | 0;
 -            const ownerMapY = ecs.getMapY(ecsId) | 0;
 -            let map: WebGLMapSquare | undefined;
@@ -3393,18 +3362,18 @@ index a40e2c3da5..79de0e8d0c 100644
 +            if (presented && map && !host.mapManager.visibleMaps.includes(map)) continue;
              if (!map) continue;
              if (!host.shouldRenderNpcFromMap(map, ecsId)) continue;
-
-@@ -383,7 +379,8 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
-             }
+ 
+@@ -386,7 +382,8 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
+             host.actorRenderData[offset + 5] |= npcWaterFadeBit(ecs, ecsId);
              host.actorRenderData[offset + 6] = packFadeAndFootprint(
                  ecs.getTransparency?.(ecsId, clientCycle) ?? 0, npcFootprint(ecs, host.osrsClient.npcTypeLoader, ecsId));
 -            host.actorRenderData[offset + 7] = 0;
 +            packNpcPresentationScale(host.actorRenderData, offset, ecs.getPresentationScale?.(ecsId));
 +            host.actorRenderData[offset + 7] = actorElevation(ecs.getPresentationElevation?.(ecsId));
-
+ 
              host.actorRenderCount = required;
              entries.push({ map, ecsId, dataOffset });
-@@ -402,8 +399,9 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
+@@ -405,8 +402,9 @@ export function addUnbatchedNpcRenderData(host: WebGLOsrsRendererHost): void {
              host.actorRenderData.fill(0, o, o + 8);
              host.actorRenderData[o] = Math.round((npc.x - map.getRenderBaseTileX()) * 128);
              host.actorRenderData[o + 1] = Math.round((npc.y - map.getRenderBaseTileY()) * 128);
@@ -3414,12 +3383,12 @@ index a40e2c3da5..79de0e8d0c 100644
 +            host.actorRenderData[o + 7] = actorElevation(npc.elevation);
              entries.push({ map, ecsId: -1, dataOffset, cosmetic: npc });
          }
-
+ 
 diff --git a/client/render/render/draw2.ts b/client/render/render/draw2.ts
-index d9f36f9a8a..e9464c615f 100644
+index e4879c6407..7b7fde0feb 100644
 --- a/client/render/render/draw2.ts
 +++ b/client/render/render/draw2.ts
-@@ -464,6 +464,11 @@ export function resolveEffectiveRenderDistanceTiles(host: WebGLOsrsRendererHost,
+@@ -472,6 +472,11 @@ export function resolveEffectiveRenderDistanceTiles(host: WebGLOsrsRendererHost,
              host.syncBrowserQualityProfile();
              return editorDistance;
          }
@@ -3432,7 +3401,7 @@ index d9f36f9a8a..e9464c615f 100644
          if (scenery) {
              host.syncBrowserQualityProfile();
 diff --git a/client/render/render/frame/render.ts b/client/render/render/frame/render.ts
-index 3aed4c9807..48af91e47b 100644
+index 1aaab94ed8..bb408061ce 100644
 --- a/client/render/render/frame/render.ts
 +++ b/client/render/render/frame/render.ts
 @@ -2,7 +2,7 @@ import { recorder } from "../../../common/debug/FrameRecorder";
@@ -3447,7 +3416,7 @@ index 3aed4c9807..48af91e47b 100644
 @@ -526,14 +526,10 @@ export function render(host: WebGLOsrsRendererHost, time: number, deltaTime: num
          host.app.drawFramebuffer(sceneFramebuffer);
          host.app.viewport(0, 0, host.sceneRenderWidth | 0, host.sceneRenderHeight | 0);
-
+ 
 -        profiler.startPhase("tick");
 -        // Advance projectiles before their position/rotation is packed into actor data.
          host.projectileManager?.update(deltaTime);
@@ -3459,7 +3428,7 @@ index 3aed4c9807..48af91e47b 100644
 +        host.worldEntityAnimator?.tick(clientCycle);
 +        host.osrsClient.worldViewManager.interpolateEntities(host.osrsClient.getFrameCycle());
 +        updateWorldEntityMotion(host);
-
+ 
          camera.applySmoothing(deltaTime);
          // Now update follow camera and matrices using up-to-date player position
 @@ -556,23 +552,6 @@ export function render(host: WebGLOsrsRendererHost, time: number, deltaTime: num
@@ -3517,7 +3486,7 @@ index 3aed4c9807..48af91e47b 100644
          syncSceneryDetail(host);
          host.syncStreamGenerationFromMapManager();
          profiler.endPhase();
-
+ 
 +        // While the player's square builds (after a teleport), the frame texture keeps the last
 +        // scene drawn and is presented again with the interface over it (SceneFrameHold).
 +        const [focusX, focusY] = [(presentation?.focalX ?? host.playerPosUni[0] * 128) / 128,
@@ -3570,10 +3539,10 @@ index 3c3b245639..1d116203ef 100644
                  : host.resolveUnbatchedNpcGeometry(entry.ecsId, map);
              if (!geometry) continue;
 diff --git a/client/render/render/interact/check.ts b/client/render/render/interact/check.ts
-index a8d2be4017..6b583d0f32 100644
+index 1511f7d22f..f716b06d04 100644
 --- a/client/render/render/interact/check.ts
 +++ b/client/render/render/interact/check.ts
-@@ -1496,6 +1496,7 @@ export function checkInteractions(host: WebGLOsrsRendererHost, ): void {
+@@ -1507,6 +1507,7 @@ export function checkInteractions(host: WebGLOsrsRendererHost, ): void {
          // AND top entry is not shiftClickable
          const leftClickMenuToggle = !!(
              leftClicked &&
@@ -3581,7 +3550,7 @@ index a8d2be4017..6b583d0f32 100644
              !host.osrsClient.menuOpen &&
              shouldLeftClickOpenMenu(simpleEntries, !!host.osrsClient.settings?.leftClickOpensMenu)
          );
-@@ -1583,6 +1584,7 @@ export function checkInteractions(host: WebGLOsrsRendererHost, ): void {
+@@ -1594,6 +1595,7 @@ export function checkInteractions(host: WebGLOsrsRendererHost, ): void {
                  host.hoverTileY = clicked.tileY;
              }
              const defaultEntry = chooseDefaultMenuEntry(simpleEntries, {
@@ -3595,7 +3564,7 @@ index ad5a0786bb..9937313e44 100644
 +++ b/client/render/render/interact/highlight.ts
 @@ -430,6 +430,11 @@ export function resolveInteractHighlightTargetFromLocalInteraction(host: WebGLOs
  export function maybeExpireInteractHighlightTarget(host: WebGLOsrsRendererHost, ): void {
-
+ 
          if (!host.interactHighlightActiveTarget) return;
 +        if (host.interactHighlightActiveTarget.kind === "npc"
 +            && host.osrsClient.npcEcs.isPresentationDeparting(host.interactHighlightActiveTarget.ecsId)) {
@@ -3643,7 +3612,7 @@ index c084fbad52..328e30f386 100644
          if (!npcEcs.isActive(ecsId) || !npcEcs.isLinked(ecsId)) return undefined;
          if ((npcEcs.getServerId(ecsId) | 0) !== sid) return undefined;
 +        if (npcEcs.isPresentationDeparting(ecsId)) return undefined;
-
+ 
          return {
              kind: "npc",
 diff --git a/client/render/render/interact/highlight4.ts b/client/render/render/interact/highlight4.ts
@@ -3652,7 +3621,7 @@ index 5167e1acf1..c34baae824 100644
 +++ b/client/render/render/interact/highlight4.ts
 @@ -224,6 +224,7 @@ export function updateInteractHighlightHoverTarget(host: WebGLOsrsRendererHost,
          }
-
+ 
          const entry = chooseDefaultMenuEntry(simpleEntries, {
 +                preferWalk:host.osrsClient.clientPlugins.worldInputPresentation?.()?.preferWalk,
              hasSelectedSpell: ClientState.isSpellSelected,
@@ -3664,7 +3633,7 @@ index cfeb738666..83d4065a4c 100644
 +++ b/client/render/render/overlays3.ts
 @@ -398,6 +398,8 @@ export function getSequenceVerticalOffsetTiles(host: WebGLOsrsRendererHost, seqI
  export function resolvePlayerAnimationHeightOffsetTiles(host: WebGLOsrsRendererHost, index: number): number {
-
+ 
          const playerEcs = host.osrsClient.playerEcs;
 +        const pose = playerEcs.getPresentationPose?.(index);
 +        if (pose) return host.getSequenceVerticalOffsetTiles(pose.seqId);
@@ -3674,7 +3643,7 @@ index cfeb738666..83d4065a4c 100644
 @@ -409,23 +411,28 @@ export function resolvePlayerAnimationHeightOffsetTiles(host: WebGLOsrsRendererH
      
  }
-
+ 
 -export function resolvePlayerLogicalHeightTiles(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 +function playerPoseHeightTiles(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 +    const ecsHeight = host.osrsClient.playerEcs.getDefaultHeightTiles?.(index);
@@ -3685,7 +3654,7 @@ index cfeb738666..83d4065a4c 100644
 +            : host.playerDefaultHeightTiles;
 +    return Math.max(0.5, base + host.resolvePlayerAnimationHeightOffsetTiles(index));
 +}
-
+ 
 -        const ecsHeight = host.osrsClient.playerEcs.getDefaultHeightTiles?.(index);
 -        const base =
 -            typeof ecsHeight === "number" && Number.isFinite(ecsHeight) && ecsHeight > 0
@@ -3700,33 +3669,37 @@ index cfeb738666..83d4065a4c 100644
 +    const serverId = client.playerEcs.getServerIdForIndex?.(index) ?? -1;
 +    return (client.clientPlugins?.playerElevation?.(serverId) ?? 0) / 128;
  }
-
+ 
 -export function resolvePlayerHitsplatOffset(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 +export function resolvePlayerLogicalHeightTiles(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 +    return playerPoseHeightTiles(host, index, fallback) + playerLiftTiles(host, index);
 +}
-
+ 
 -        return host.resolvePlayerLogicalHeightTiles(index, fallback) * 0.5;
 -    
 +export function resolvePlayerHitsplatOffset(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 +    return playerPoseHeightTiles(host, index, fallback) * 0.5 + playerLiftTiles(host, index);
  }
-
+ 
  export function resolvePlayerHeadIconOffset(host: WebGLOsrsRendererHost, index: number, fallback?: number): number {
 diff --git a/client/render/render/streaming.ts b/client/render/render/streaming.ts
-index ca38d3ec1f..79a7000deb 100644
+index 44578874fe..25388a7731 100644
 --- a/client/render/render/streaming.ts
 +++ b/client/render/render/streaming.ts
-@@ -330,10 +330,14 @@ export function applyReadyStreamGenerationBatch(host: WebGLOsrsRendererHost): nu
-         let applied = 0;
+@@ -332,10 +332,18 @@ export function applyReadyStreamGenerationBatch(host: WebGLOsrsRendererHost): nu
          const startedAt = performance.now();
+         const budget = mapUploadBudget(host.sceneFrameHold.isHolding);
          let allReady = true;
 -        const orderedMapIds = host.mapManager.getGridMapIdsSnapshot();
 +        const gridMapIds = host.mapManager.getGridMapIdsSnapshot();
 +        const travelPriority = host.mapManager.getTravelPriorityMapIds();
 +        const orderedMapIds = travelPriority.length
 +            ? [...travelPriority, ...gridMapIds.filter(id => !travelPriority.includes(id))] : gridMapIds;
-+        const travelBudget = Math.min(4, Math.max(1, Math.ceil(host.stats.frameTime / 20)));
++        // Give flight preloads extra copy time on slow frames. A held scene already has its own larger budget.
++        const scale = travelPriority.length && !host.sceneFrameHold.isHolding
++            ? Math.min(4, Math.max(1, Math.ceil(host.stats.frameTime / 20))) : 1;
++        const travelBudget = scale > 1
++            ? { ...budget, bytes: budget.bytes * scale, copyMs: budget.copyMs * scale } : budget;
          let playerChunkReady = false;
 -        if (orderedMapIds.length > 0) {
 -            const firstId = orderedMapIds[0];
@@ -3735,20 +3708,20 @@ index ca38d3ec1f..79a7000deb 100644
              const firstMx = firstId >> 8;
              const firstMy = firstId & 0xff;
              playerChunkReady =
-@@ -367,7 +371,7 @@ export function applyReadyStreamGenerationBatch(host: WebGLOsrsRendererHost): nu
+@@ -369,7 +377,7 @@ export function applyReadyStreamGenerationBatch(host: WebGLOsrsRendererHost): nu
                  break;
              }
              if (!mapData.doorOnly && !mapData.locOnly && !host.pendingLocUpdates.has(mapId) &&
--                !WebGLMapSquare.prepareLoad(host.app, mapData)) {
-+                !WebGLMapSquare.prepareLoad(host.app, mapData, travelPriority.includes(mapId) ? travelBudget : 1)) {
+-                !WebGLMapSquare.prepareLoad(host.app, mapData, budget)) {
++                !WebGLMapSquare.prepareLoad(host.app, mapData, travelPriority.includes(mapId) ? travelBudget : budget)) {
                  allReady = false;
                  break;
              }
 diff --git a/client/render/render/terrain/pick.ts b/client/render/render/terrain/pick.ts
-index 85fe8efda1..87eee745e8 100644
+index 25a3dfc760..44af595d1a 100644
 --- a/client/render/render/terrain/pick.ts
 +++ b/client/render/render/terrain/pick.ts
-@@ -292,6 +292,7 @@ export function pickSceneTerrain(
+@@ -293,6 +293,7 @@ export function pickSceneTerrain(
      host: WebGLOsrsRendererHost,
      ray: Ray,
      uncut = false,
@@ -3756,7 +3729,7 @@ index 85fe8efda1..87eee745e8 100644
  ): { tileX: number; tileY: number; plane: number; t: number } | undefined {
          let bestT = Number.POSITIVE_INFINITY;
          let bestTileX = -1;
-@@ -302,8 +303,8 @@ export function pickSceneTerrain(
+@@ -303,8 +304,8 @@ export function pickSceneTerrain(
          // A tile is a valid pick target only while it is drawn (draw plane within the
          // roof plane limit) and not above the player's plane; among the candidates the
          // nearest hit along the ray wins.
@@ -3764,10 +3737,10 @@ index 85fe8efda1..87eee745e8 100644
 -            Math.min(host.getPlayerRawPlane() | 0, host.getRoofPlaneLimit() | 0);
 +        const selectLimit = surfaceLimit ?? (uncut ? Scene.MAX_LEVELS - 1 :
 +            Math.min(host.getPlayerRawPlane() | 0, host.getRoofPlaneLimit() | 0));
-
+ 
          const visibleCount = host.mapManager.visibleMapCount | 0;
          const visibleMaps = host.mapManager.visibleMaps;
-@@ -422,14 +423,15 @@ export function pickSceneTerrain(
+@@ -430,14 +431,15 @@ export function pickSceneTerrain(
          // player's plane instead of the picked triangle's plane.
          if (!uncut && !bestFromOverride) {
              const playerTile = host.getPlayerTileXY();
@@ -3786,10 +3759,10 @@ index 85fe8efda1..87eee745e8 100644
                  );
                  bestPlane = host.getHeightSamplePlaneForTile(
                      bestTileX,
-@@ -458,7 +460,19 @@ export function computeTileAt(host: WebGLOsrsRendererHost,
+@@ -466,7 +468,19 @@ export function computeTileAt(host: WebGLOsrsRendererHost,
          mouseY: number,
      ): { tileX: number; tileY: number; plane: number } | undefined {
-
+ 
 -        return host.computeTerrainTileAt(mouseX, mouseY);
 +        if (!host.osrsClient.clientPlugins.worldInputPresentation?.()?.pickSurfaces) {
 +            return host.computeTerrainTileAt(mouseX, mouseY);
@@ -3806,7 +3779,7 @@ index 85fe8efda1..87eee745e8 100644
 +        return terrain && { tileX: terrain.tileX, tileY: terrain.tileY, plane: terrain.plane };
      
  }
-
+ 
 diff --git a/client/render/render/tick.ts b/client/render/render/tick.ts
 index 4bb6cac7ad..58ed76fecf 100644
 --- a/client/render/render/tick.ts
@@ -3822,12 +3795,12 @@ index 4bb6cac7ad..58ed76fecf 100644
  import type { WebGLOsrsRendererHost } from "./hostInterface";
 -import { updateWorldEntityMotion } from "./worldEntityMotion";
  import { syncLocAnimationSmoothing } from "./locs";
-
+ 
  export function tickPass(host: WebGLOsrsRendererHost, 
 @@ -240,10 +240,6 @@ export function tickPass(host: WebGLOsrsRendererHost,
          // pass can draw them during that gap.
          host.addUnbatchedNpcRenderData();
-
+ 
 -        host.worldEntityAnimator?.tick(clientCycle);
 -        host.osrsClient.worldViewManager.interpolateEntities(host.osrsClient.getFrameCycle());
 -        updateWorldEntityMotion(host);
@@ -3862,54 +3835,54 @@ index adcdfb45b6..bc163c2322 100644
  import { button, folder } from "leva";
 @@ -236,6 +237,7 @@ export function isPlayerSceneTileMarkerCandidate(host: WebGLOsrsRendererHost, pi
  export function isNpcSceneTileMarkerCandidate(host: WebGLOsrsRendererHost, ecsId: number): boolean {
-
+ 
          const npcEcs = host.osrsClient.npcEcs;
 +        if (npcEcs.getPresentationElevation?.(ecsId) || host.getEffectiveNpcType(npcEcs.getNpcTypeId(ecsId))?.allowTileOverlap) return false;
          if ((npcEcs.getSize(ecsId) | 0) !== 1) {
              return false;
          }
 @@ -312,6 +314,7 @@ export function shouldRenderNpcOwnershipFromMap(host: WebGLOsrsRendererHost, map
-
+ 
          const ecs = host.osrsClient.npcEcs;
          if (!ecs.isActive(ecsId) || !ecs.isLinked(ecsId)) return false;
 +        if (hasWorldPresentation(ecs, ecsId)) return isPresentedNpcInMap(host.mapManager, map, ecs, ecsId);
-
+ 
          const worldViewId = ecs.getWorldViewId(ecsId) | 0;
          if (worldViewId >= 0) {
 diff --git a/client/render/shaders/npc.vert.glsl b/client/render/shaders/npc.vert.glsl
-index 75724b44e5..98ce9016cf 100644
+index 3ed91a59d4..60ccc88b48 100644
 --- a/client/render/shaders/npc.vert.glsl
 +++ b/client/render/shaders/npc.vert.glsl
-@@ -59,6 +59,7 @@ flat out float v_transparency;
+@@ -63,6 +63,7 @@ out float v_waterDepth;
  #include "./includes/vertex.glsl";
-
+ 
  struct NpcInfo {
 +    float presentationScale;
      float elevation;
      vec2 tilePos;
      uint plane;
-@@ -87,7 +88,9 @@ NpcInfo decodeNpcInfo(int offset) {
-
+@@ -92,7 +93,9 @@ NpcInfo decodeNpcInfo(int offset) {
+ 
      info.tilePos = vec2(decodeSignedU16(data.r), decodeSignedU16(data.g));
      info.plane = data.b & 0x3u;
 -    info.rotation = data.b >> 2;
 +    info.rotation = (data.b >> 2u) & 2047u;
-+    uint shrink = (data.b >> 13u) | ((data1.r >> 14u) << 3u) | ((data1.g >> 15u) << 5u);
-+    info.presentationScale = 1.0 - float(shrink) / 63.0;
-
++    uint shrink = (data.b >> 13u) | ((data1.r >> 14u) << 3u);
++    info.presentationScale = 1.0 - float(shrink) / 31.0;
+ 
      // Unpack per-actor HSL override from 2nd texel
-     // R: hue(7) | sat(7) << 7,  G: lum(7) | amount(8) << 7
-@@ -124,7 +127,7 @@ void main() {
+     // R: hue(7) | sat(7) << 7,  G: lum(7) | amount(8) << 7 | noWaterFade << 15
+@@ -130,7 +133,7 @@ void main() {
      v_texId = vertex.textureId;
      v_alphaCutOff = material.alphaCutOff;
-
+ 
 -    vec4 localPos = vec4(vertex.pos, 1.0) * rotationY(float(npcInfo.rotation) * RS_TO_RADIANS) + vec4(npcInfo.tilePos.x, 0, npcInfo.tilePos.y, 0.0);
 +    vec4 localPos = vec4(vertex.pos * npcInfo.presentationScale, 1.0) * rotationY(float(npcInfo.rotation) * RS_TO_RADIANS) + vec4(npcInfo.tilePos.x, 0, npcInfo.tilePos.y, 0.0);
-
+ 
      localPos.y -= getActorFootprintHeight(npcInfo.tilePos, npcInfo.plane, npcInfo.footprintHalf);
      localPos.y -= u_modelYOffset;
 diff --git a/client/render/webgpu/actors/WebGPUActors.ts b/client/render/webgpu/actors/WebGPUActors.ts
-index 6c45c19ae7..cc414676fd 100644
+index 6388a2b74c..13ab427565 100644
 --- a/client/render/webgpu/actors/WebGPUActors.ts
 +++ b/client/render/webgpu/actors/WebGPUActors.ts
 @@ -1,3 +1,5 @@
@@ -3918,8 +3891,8 @@ index 6c45c19ae7..cc414676fd 100644
  import { updateGearVisuals } from "../../../custom/items/GearVisualRuntime";
  import { resolveHeightSamplePlaneForLocal } from "../../../game/scene/PlaneResolver";
  import type { Frustum } from "../../../game/Frustum";
-@@ -953,9 +955,7 @@ export class WebGPUActors {
-
+@@ -954,9 +956,7 @@ export class WebGPUActors {
+ 
      private packMapNpcs(state: MapActorState, map: WebGPUMapSquare): void {
          const client = this.renderer.osrsClient;
 -        const ids = client.npcEcs.queryByMap(map.mapX, map.mapY);
@@ -3929,7 +3902,7 @@ index 6c45c19ae7..cc414676fd 100644
              if (!this.tileSelection.shouldRenderNpc(client, map, ecsId) ||
                  !this.renderer.interactionHost.shouldRenderNpcFromMap(map, ecsId)) continue;
              this.packNpc(state, map, ecsId, NPC_MODEL_Y_OFFSET);
-@@ -1106,7 +1106,8 @@ export class WebGPUActors {
+@@ -1107,7 +1107,8 @@ export class WebGPUActors {
      private packCosmeticNpc(state: MapActorState, map: WebGPUMapSquare,
          npc: import("../../../game/plugins/ScenePresentation").CosmeticNpc): void {
          if (this.writer.count >= ACTOR_MAX) return;
@@ -3939,7 +3912,7 @@ index 6c45c19ae7..cc414676fd 100644
          const faceProfile = resolveNpcFaceProfile(this.dynamicNpcLoader, this.renderer, map,
              npc.typeId, Math.floor(npc.x), Math.floor(npc.y), npc.plane);
          if (faceProfile !== undefined) request[6] = faceProfile;
-@@ -1115,7 +1116,7 @@ export class WebGPUActors {
+@@ -1116,7 +1117,7 @@ export class WebGPUActors {
          // Unsupported animations and HD normals use the existing asynchronous mesh fallback.
          if (npc.seqId >= 0) try {
              posed = this.npcPose?.resolve([npc.typeId, npc.seqId, npc.frameId, -1, 0,
@@ -3948,7 +3921,7 @@ index 6c45c19ae7..cc414676fd 100644
              if (posed?.matrices) poseRow = this.poseRowFor(posed.poseKey!, posed.matrices);
          } catch {}
          const geometry = poseRow >= 0 ? posed! : this.getNpcCpuGeometry(request);
-@@ -1128,8 +1129,9 @@ export class WebGPUActors {
+@@ -1129,8 +1130,9 @@ export class WebGPUActors {
          this.writer.data[o] = Math.round((npc.x - map.getRenderBaseTileX()) * 128);
          this.writer.data[o + 1] = Math.round((npc.y - map.getRenderBaseTileY()) * 128);
          // No server interaction id is written for a cosmetic actor.
@@ -3960,7 +3933,7 @@ index 6c45c19ae7..cc414676fd 100644
          for (const alpha of [false, true]) {
              const gpu = geometry ? this.geometry?.getOrCreate(`${geometry.key}|${alpha ? "a" : "o"}`,
 diff --git a/client/render/webgpu/actors/actorPacking.ts b/client/render/webgpu/actors/actorPacking.ts
-index 11752a7c55..9d6cf05332 100644
+index e1e05b34a5..995d0d9130 100644
 --- a/client/render/webgpu/actors/actorPacking.ts
 +++ b/client/render/webgpu/actors/actorPacking.ts
 @@ -1,3 +1,6 @@
@@ -3969,8 +3942,8 @@ index 11752a7c55..9d6cf05332 100644
 +import { packNpcPresentationScale } from "../../ActorPresentationPacking";
  import { npcInterpolation } from "../../npc/NpcInterpolation";
  import { npcFootprint, packFadeAndFootprint, playerFootprint } from "../../../game/scene/ActorFootprint";
- import { getClientCycle } from "../../../network/ServerConnection";
-@@ -78,6 +81,7 @@ export function shouldRenderServerNpc(
+ import { npcWaterFadeBit } from "../../../game/scene/ActorWaterFade";
+@@ -79,6 +82,7 @@ export function shouldRenderServerNpc(
      if ((ecs.getWorldViewId(ecsId) | 0) >= 0) return false;
      if (client.clientPlugins?.hideActor?.("npc", ecsId)) return false;
      if (!getEffectiveNpcType(client, ecs.getNpcTypeId(ecsId) | 0)) return false;
@@ -3978,7 +3951,7 @@ index 11752a7c55..9d6cf05332 100644
      return (
          (ecs.getMapX(ecsId) | 0) === (map.mapX | 0) && (ecs.getMapY(ecsId) | 0) === (map.mapY | 0)
      );
-@@ -104,6 +108,8 @@ export function resolveNpcMovementSequenceIds(
+@@ -105,6 +109,8 @@ export function resolveNpcMovementSequenceIds(
          const movementSet = Object.assign(getNpcMovementSeqSet(npcType, client.npcTypeLoader.load(npcTypeId | 0), client.basTypeLoader), ecs.getMovementOverrides(ecsId));
          idleSeqId = movementSet.idle | 0;
          walkSeqId = movementSet.walk | 0;
@@ -3987,7 +3960,7 @@ index 11752a7c55..9d6cf05332 100644
          const pathLength = ecs.getPathLengthLike?.(ecsId) | 0;
          if (pathLength <= 0) {
              movementSeqId = idleSeqId;
-@@ -361,7 +367,8 @@ export function packNpcActorData(
+@@ -363,7 +369,8 @@ export function packNpcActorData(
      // Its fade (OSRS npc transparency): 0 opaque to 255 invisible.
      writer.data[index * 8 + 6] = packFadeAndFootprint(
          ecs.getTransparency?.(ecsId, getClientCycle() | 0) ?? 0, npcFootprint(ecs, client.npcTypeLoader, ecsId));
@@ -3996,16 +3969,16 @@ index 11752a7c55..9d6cf05332 100644
 +    writer.data[offset + 7] = actorElevation(ecs.getPresentationElevation?.(ecsId));
      return index;
  }
-
-@@ -404,6 +411,7 @@ export function packPlayerActorData(
+ 
+@@ -406,6 +413,7 @@ export function packPlayerActorData(
      writer.data[offset + 3] = PLAYER_INTERACT_BASE + (indexInMap & 0x7fff);
      packActorColorOverride(writer, index, pe.getColorOverride(pid));
      writer.data[offset + 6] = packFadeAndFootprint(0, playerFootprint(pe, pid));
 +    writer.data[offset + 7] = actorElevation(client.clientPlugins.playerElevation(pe.getServerIdForIndex(pid) ?? -1));
      return index;
  }
-
-@@ -1054,9 +1062,7 @@ export class ActorTileSelection {
+ 
+@@ -1056,9 +1064,7 @@ export class ActorTileSelection {
      ): Set<number> {
          const renderable = new Set<number>();
          for (const map of visibleMaps) {
@@ -4042,10 +4015,10 @@ index 28394b0abe..9acdb5c4b5 100644
 +        const actionDelay = presentationPose ? 0 : (pe.getAnimSeqDelay?.(pid) ?? 0);
          const actionActive = actionSeqId >= 0 && actionDelay === 0;
          if (!actionActive && movementSeqId < 0) return undefined;
-
+ 
 @@ -181,10 +182,10 @@ export class PlayerPoseGeometry {
          if (!base) return undefined;
-
+ 
          let movementFrameIdx = 0;
 -        let actionFrameIdx = 0;
 +        let actionFrameIdx = presentationPose?.frame ?? 0;
@@ -4057,7 +4030,7 @@ index 28394b0abe..9acdb5c4b5 100644
              const actionState = controller.getSequenceState(serverId);
              movementFrameIdx = (movementState?.frame ?? 0) | 0;
 @@ -196,7 +197,7 @@ export class PlayerPoseGeometry {
-
+ 
          let overlaySeqId: number | undefined;
          let overlayFrameIdx: number | undefined;
 -        if (actionActive) {
@@ -4077,7 +4050,7 @@ index 28394b0abe..9acdb5c4b5 100644
 @@ -497,6 +498,7 @@ export class PlayerPoseGeometry {
                  if ((dx | dz) !== 0) model.translate(dx, 0, dz);
              } catch {}
-
+ 
 +            applyActorPoseTilt(model, anim.interpolation?.tilt);
              const textureLoader = this.client.textureLoader as TextureLoader;
              // CPU poses retain fractional positions alongside the normal and colour words.
@@ -4110,29 +4083,29 @@ index 21fc1303ec..3fbeaee4fa 100644
          cameraTarget ? 0 : playerFootprint(playerEcs, playerEcsIndex),
      );
 @@ -167,7 +170,9 @@ export function updateFollowCamera(
-
+ 
      // A boat is drawn by the frame clock, so its camera eases by it too.
      const followClock = worldViewId >= 0 ? osrsClient.getFrameCycle() : getClientCycleFloat();
 -    const smoothingCycles = easeFollowFocal(renderer, px, py, followClock);
 +    const smoothingCycles = presentation
 +        ? easeFollowFocal(renderer, targetSubX, targetSubZ, followClock, presentation.continuousFollow)
 +        : easeFollowFocal(renderer, px, py, followClock);
-
+ 
      updateTerrainPitchPressure(renderer, basePlane, worldViewId >= 0, smoothingCycles);
-
+ 
 @@ -280,7 +285,7 @@ export function updateFollowCamera(
-
+ 
      const v = clamp(effectiveViewportHeight - 334, 0, 100);
      const zoomRange = camera.getViewportZoomRange();
 -    const zoom = (zoomRange.max - zoomRange.min) * (v / 100) + zoomRange.min;
 +    const zoom = ((zoomRange.max - zoomRange.min) * (v / 100) + zoomRange.min) * (presentation?.distanceScale ?? 1);
      const camAngleX = hdCameraFeel ? camera.getScenePitchAngle() : pitchFloor(renderer, camera.getControlPitchAngle());
-
+ 
      const yawRad = (camera.yaw - 1024) * RS_TO_RADIANS;
 @@ -314,7 +319,7 @@ export function updateFollowCamera(
          return;
      }
-
+ 
 -    const focusHeightTiles = (osrsClient.camFollowHeight | 0) / 128.0;
 +    const focusHeightTiles = ((osrsClient.camFollowHeight | 0) + (presentation?.elevation ?? 0)) / 128;
      const targetY = playerHeightSample.height - focusHeightTiles;
@@ -4185,31 +4158,31 @@ index 2088baf093..c814c1cd3e 100644
 +    if (!renderer.osrsClient.getCameraTargetPosition?.() && renderer.osrsClient.clientPlugins.cameraPresentation?.()?.roofsVisible) return Scene.MAX_LEVELS - 1;
      const cameraTile = getCameraTileXY(renderer);
      const playerTile = roofPlayerTile(renderer, getPlayerTileXY(renderer));
-
+ 
 diff --git a/client/render/webgpu/shaders/actor.wgsl.ts b/client/render/webgpu/shaders/actor.wgsl.ts
-index bca28ad7dc..96abfd5396 100644
+index 23c72b15ad..470ae3ffbc 100644
 --- a/client/render/webgpu/shaders/actor.wgsl.ts
 +++ b/client/render/webgpu/shaders/actor.wgsl.ts
-@@ -371,6 +371,7 @@ fn decodeSignedU16(value: u32) -> f32 {
+@@ -383,6 +383,7 @@ fn decodeSignedU16(value: u32) -> f32 {
  }
-
+ 
  struct ActorInfo {
 +    presentationScale: f32,
      elevation: f32,
      tilePos: vec2<f32>,
      plane: u32,
-@@ -391,7 +392,9 @@ fn decodeActorInfo(index: i32) -> ActorInfo {
+@@ -405,7 +406,9 @@ fn decodeActorInfo(index: i32) -> ActorInfo {
      info.elevation = decodeSignedU16(data1.a);
      info.tilePos = vec2<f32>(decodeSignedU16(data.r), decodeSignedU16(data.g));
      info.plane = data.b & 0x3u;
 -    info.rotation = data.b >> 2u;
 +    info.rotation = (data.b >> 2u) & 2047u;
-+    let shrink = (data.b >> 13u) | ((data1.r >> 14u) << 3u) | ((data1.g >> 15u) << 5u);
-+    info.presentationScale = 1.0 - f32(shrink) / 63.0;
++    let shrink = (data.b >> 13u) | ((data1.r >> 14u) << 3u);
++    info.presentationScale = 1.0 - f32(shrink) / 31.0;
      info.hslOverride = vec4<f32>(
          f32(i32(data1.r) & 0x7F),
          f32((i32(data1.r) >> 7) & 0x7F),
-@@ -594,7 +597,7 @@ function placement(kind: ActorKind): string {
+@@ -635,7 +638,7 @@ function placement(kind: ActorKind): string {
      const localVertex = projectile
          ? `glslRowMul(glslRowMul(vec4<f32>(vertex.pos, 1.0),
              rotationZ(f32(info.roll) * RS_TO_RADIANS)), rotationX(f32(info.pitch) * RS_TO_RADIANS))`
@@ -4233,7 +4206,7 @@ index a843845dd0..40e5c226c7 100644
 @@ -112,6 +113,7 @@ export class NpcModelLoader {
                  -30,
              );
-
+ 
 +            if (npcType.modelFaceFilter) model = filterModelFaces(model, npcType.modelFaceFilter);
              this.modelCache.set(npcType.id, model);
              while (this.maxCacheEntries > 0 && this.modelCache.size > this.maxCacheEntries) {
@@ -4246,32 +4219,32 @@ index a843845dd0..40e5c226c7 100644
 +        } else if (hasScale || npcType.modelFaceFilter?.flatten) {
              model = Model.copyAnimated(model, true, true);
          }
-
+ 
 @@ -161,6 +163,10 @@ export class NpcModelLoader {
              model.scale(npcType.widthScale, npcType.heightScale, npcType.widthScale);
          }
-
+ 
 +        if (npcType.modelFaceFilter?.flatten) {
 +            model.verticesY.fill(0);
 +            model.invalidateBounds();
 +        }
          return model;
      }
-
+ 
 diff --git a/client/rs/config/npctype/NpcType.ts b/client/rs/config/npctype/NpcType.ts
 index 4afbd35493..03bb11db83 100644
 --- a/client/rs/config/npctype/NpcType.ts
 +++ b/client/rs/config/npctype/NpcType.ts
 @@ -34,6 +34,9 @@ export function npcTypeHasModel<T extends { modelIds?: number[] }>(type: T | und
  }
-
+ 
  export class NpcType extends Type {
 +    modelFaceFilter?: import("../../model/ModelFaceFilter").ModelFaceFilter;
 +    /** Keep this authored NPC visible when another actor occupies its tile. */
 +    allowTileOverlap?: boolean;
      name: string;
      desc?: string;
-
+ 
 diff --git a/client/rs/model/ActorPoseTilt.mjs b/client/rs/model/ActorPoseTilt.mjs
 new file mode 100644
 index 0000000000..4778ea2605
@@ -4299,13 +4272,13 @@ index 08cb0c7593..ab1a02dd16 100644
 +++ b/client/rs/model/Model.ts
 @@ -874,7 +874,7 @@ export class Model extends Entity {
              Model.resetAnimateOrigin();
-
+ 
              const base = frame.base;
 -            if (base !== nextFrame?.base) {
 +            if (nextFrame && !base.hasSameClassicLayout(nextFrame.base)) {
                  nextFrame = undefined;
              }
-
+ 
 diff --git a/client/rs/model/ModelFaceFilter.ts b/client/rs/model/ModelFaceFilter.ts
 new file mode 100644
 index 0000000000..7dfb47c780
@@ -4335,9 +4308,9 @@ index 8e3bcdf00f..24c4b30637 100644
  import type { SeqFrame } from "./SeqFrame";
  import type { SeqFrameLoader } from "./SeqFrameLoader";
 +import { actorPoseTilt } from "../ActorPoseTilt.mjs";
-
+ 
  export type SequencePlayback = "movement" | "action" | "object";
-
+ 
 @@ -27,11 +28,30 @@ export function nextSequenceFrame(
  export interface FrameInterpolation {
      next: number | undefined;
@@ -4345,7 +4318,7 @@ index 8e3bcdf00f..24c4b30637 100644
 +    /** Explicit cache frame for a compatible cross-sequence transition. */
 +    frameId?: number;
  }
-
+ 
  export interface ActorInterpolation {
      base?: FrameInterpolation;
      overlay?: FrameInterpolation;
@@ -4367,7 +4340,7 @@ index 8e3bcdf00f..24c4b30637 100644
 +    }
 +    model.invalidateBounds();
  }
-
+ 
  export function sequenceInterpolation(
 @@ -54,8 +74,10 @@ export function sequenceInterpolation(
  export function interpolationKey(interpolation?: ActorInterpolation): string {
@@ -4380,7 +4353,7 @@ index 8e3bcdf00f..24c4b30637 100644
 +    const tiltKey = tilt ? `~${tilt.pitch},${tilt.roll},${tilt.pivotY},${tilt.pivotZ}` : "";
 +    return `~${key(interpolation.base)}~${key(interpolation.overlay)}${tiltKey}`;
  }
-
+ 
  export function interpolationFrame(
 @@ -63,6 +85,7 @@ export function interpolationFrame(
      blend: FrameInterpolation | undefined,
@@ -4389,7 +4362,7 @@ index 8e3bcdf00f..24c4b30637 100644
 +    if (blend?.frameId !== undefined) return loader.load(blend.frameId);
      return blend?.next === undefined ? undefined : loader.load(seq.frameIds[blend.next]);
  }
-
+ 
 diff --git a/client/rs/model/seq/SeqBase.ts b/client/rs/model/seq/SeqBase.ts
 index 07de710255..7329462fa6 100644
 --- a/client/rs/model/seq/SeqBase.ts
@@ -4410,7 +4383,7 @@ index 07de710255..7329462fa6 100644
 +        });
 +    }
  }
-
+ 
  export class LegacySeqBase {
 diff --git a/client/rs/model/seq/SeqFrameLoader.ts b/client/rs/model/seq/SeqFrameLoader.ts
 index c060e0520d..3678386892 100644
@@ -4422,14 +4395,14 @@ index c060e0520d..3678386892 100644
  import { Archive } from "../../cache/Archive";
  import { CacheIndex } from "../../cache/CacheIndex";
 @@ -66,6 +67,8 @@ export class Dat2SeqFrameLoader implements SeqFrameLoader {
-
+ 
      // changed 610
      load(id: number): SeqFrame | undefined {
 +        const rigFrame = RigAnimationRegistry.frame(id);
 +        if (rigFrame) return rigFrame;
          const frameMapId = id >> 16;
          const frameId = id & 0xffff;
-
+ 
 diff --git a/client/runelite/client/plugins/index.ts b/client/runelite/client/plugins/index.ts
 index dfba018823..40ccd7b493 100644
 --- a/client/runelite/client/plugins/index.ts
@@ -4446,13 +4419,41 @@ index dfba018823..40ccd7b493 100644
 +    MountVisualsPlugin,
      PerformancePlugin,
  ];
-
+ 
+diff --git a/client/tests/clan-wars-team-cape.test.ts b/client/tests/clan-wars-team-cape.test.ts
+index 2bbc579995..b1cff068b5 100644
+--- a/client/tests/clan-wars-team-cape.test.ts
++++ b/client/tests/clan-wars-team-cape.test.ts
+@@ -56,9 +56,10 @@ const Receiver = new Function("PlayerAppearance", ts.transpileModule(`class Rece
+ }).outputText)(PlayerAppearance);
+ 
+ const KITS = [0, 11, 18, 26, 33, 36, 42];
+-function received(jawItem: number, equip: Record<number, number> = {}) {
++function received(jawItem: number, equip: Record<number, number> = {}, displayed = equip) {
+     const worn = Object.assign(new Array(14).fill(-1), equip);
+-    const bytes = encodePlayerAppearance({ gender: 0, colors: [0, 0, 0, 0, 0], kits: KITS, equip: worn, jawItem },
++    const bytes = encodePlayerAppearance({ gender: 0, colors: [0, 0, 0, 0, 0], kits: KITS,
++        equip: Object.assign(new Array(14).fill(-1), displayed), wornEquip: worn, jawItem },
+         "Fighter", 126, 0, new Array(7).fill(-1));
+     assert.equal(decodeAppearanceBinary(bytes)!.jawItemId, jawItem);
+     let team = -1, appearance!: PlayerAppearance;
+@@ -76,6 +77,10 @@ function received(jawItem: number, equip: Record<number, number> = {}) {
+ 
+ const plain = received(-1), first = received(capeOf(0, "long")), second = received(capeOf(1, "long"));
+ assert.equal(plain.team, 0);
++const hiddenTeamCape = received(-1, { 1: TEAM_CAPE }, {});
++assert.equal(hiddenTeamCape.team, objs.load(TEAM_CAPE).team, "a rider retains the worn cape's team");
++assert.equal(hiddenTeamCape.faces, plain.faces, "the hidden cape stays out of the model");
++assert.equal(received(capeOf(1, "long"), { 1: TEAM_CAPE }, {}).team, 101, "Clan Wars still overrides a hidden team cape");
+ assert.equal(first.team, 100);
+ assert.equal(second.team, 101);
+ assert.equal(first.faces, plain.faces, "a fighter looks as they did");
 diff --git a/client/tests/mounts.test.ts b/client/tests/mounts.test.ts
 new file mode 100644
-index 0000000000..c3e7e20221
+index 0000000000..44a6fb8388
 --- /dev/null
 +++ b/client/tests/mounts.test.ts
-@@ -0,0 +1,1283 @@
+@@ -0,0 +1,1288 @@
 +import assert from "node:assert/strict";
 +import { test } from "node:test";
 +import { type Mount, MountState, sequenceFrame, riderAlignment, climbFrame } from "../game/plugins/mounts/MountState";
@@ -5673,11 +5674,16 @@ index 0000000000..c3e7e20221
 +    packNpcPresentationScale(words, 0, undefined);
 +    assert.deepEqual(words, native);
 +    packNpcPresentationScale(words, 0, .4);
-+    const shrink = (words[2] >> 13) | ((words[4] >> 14) << 3) | ((words[5] >> 15) << 5);
-+    assert.ok(Math.abs(1 - shrink / 63 - .4) < .01);
++    const shrink = (words[2] >> 13) | ((words[4] >> 14) << 3);
++    assert.ok(Math.abs(1 - shrink / 31 - .4) <= .5 / 31);
 +    assert.equal(words[2] & 0x1FFF, native[2]);
 +    assert.equal(words[4] & 0x3FFF, native[4]);
-+    assert.equal(words[5] & 0x7FFF, native[5]);
++    assert.equal(words[5], native[5], "shrinking must not set the water-surface flag");
++    const surface = native.slice();
++    surface[5] |= 0x8000;
++    packNpcPresentationScale(surface, 0, 0);
++    assert.equal(surface[5], 0xFFFF, "a hidden actor retains its water-surface flag and colour override");
++    assert.equal((surface[2] >> 13) | ((surface[4] >> 14) << 3), 31);
 +    assert.deepEqual(words.slice(6), native.slice(6), "fade, footprint and elevation retain their native slots");
 +});
 +
@@ -5821,6 +5827,18 @@ index 0000000000..c4613fa789
 +    assert.deepEqual([...queryNpcsForRenderMap(mapManager, old, ecs)], [id, ordinary]);
 +    assert.equal(shouldRenderServerNpc(client, old as any, id), true);
 +});
+diff --git a/client/tests/webgpu-map-streaming.test.ts b/client/tests/webgpu-map-streaming.test.ts
+index 4081cb9f0c..4e9a10968c 100644
+--- a/client/tests/webgpu-map-streaming.test.ts
++++ b/client/tests/webgpu-map-streaming.test.ts
+@@ -37,6 +37,7 @@ test("client ticks flush interface input before scene rendering is ready", () =>
+         queuePacket(packet);
+         const client = {
+             transmitCycles: { cycleCntr: 0 },
++            serverPresentation: { tick() {} },
+             isLoggedIn: () => false,
+             updateSoundListener() {}, processWidgetTransmits() {},
+             processWidgetTimers() {}, processScriptEvents() {},
 diff --git a/client/ui/menu/MenuAction.ts b/client/ui/menu/MenuAction.ts
 index 0d38a2bc79..d966cd4e71 100644
 --- a/client/ui/menu/MenuAction.ts
@@ -5830,11 +5848,11 @@ index 0d38a2bc79..d966cd4e71 100644
  type HelmSteeringHandler = ((worldX: number, worldY: number) => boolean) | null;
  let helmSteeringHandler: HelmSteeringHandler = null;
 +let serverOwnsDestination: (() => boolean) | undefined;
-
+ 
  export function setHelmSteeringHandler(handler: HelmSteeringHandler): void {
      helmSteeringHandler = handler;
  }
-
+ 
 +export function setMenuDestinationAuthority(check: () => boolean): void {
 +    serverOwnsDestination = check;
 +}
@@ -5854,11 +5872,11 @@ index 0d38a2bc79..d966cd4e71 100644
 @@ -743,8 +748,7 @@ function nativeMenuAction(
                  : MODIFIER_FLAG_CTRL
              : 0;
-
+ 
 -        // Set destination marker for minimap flag
 -        ClientState.setDestination(localX, localY);
 +        if (!serverOwnsDestination?.()) ClientState.setDestination(localX, localY);
-
+ 
          // Send MOVE_GAMECLICK packet
          // Format: shortAddLE(y), byteNeg(modifierFlags), shortAddLE(x), shortAdd(objectId)
 diff --git a/client/ui/menu/MenuEngine.ts b/client/ui/menu/MenuEngine.ts
@@ -5876,7 +5894,7 @@ index 54520132d7..8febac569f 100644
      opIndex?: number; // a widget entry's op (1-10); an inventory item's ops are INVENTORY_OBJ_OP_WIDGET_OPS
 @@ -300,6 +302,7 @@ function sortsBelowWalkHere(e: SimpleMenuEntry): boolean {
  }
-
+ 
  export type DefaultChoiceState = {
 +    preferWalk?: boolean;
      hasSelectedSpell?: boolean;
@@ -5891,6 +5909,6 @@ index 54520132d7..8febac569f 100644
 +        if (primaryWorldAction) return primaryWorldAction;
 +    }
 +    if (state.preferWalk) return entries.find(entry => entry.option === "Walk here");
-
+ 
      // Priority 1: Cast option if spell is selected
      if (state.hasSelectedSpell) {

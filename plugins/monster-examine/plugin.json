@@ -4,5 +4,6 @@
     "name": "MonsterExamine",
     "version": "1.0.1",
     "description": "Right-click a monster and choose Examine to see its combat stats, your estimated hit chance and searchable drop tables.",
-    "category": "Ghostscape Plugin"
+    "category": "Ghostscape Plugin",
+    "source": "server/plugins/interface/MonsterExamine.entry.js"
 }

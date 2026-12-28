@@ -14,7 +14,7 @@
             "name": "Custom Pets",
             "author": "Qunai",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Turns any NPC into a pet from custom-pets.json: a follower summoned from a custom item, with Talk-to lines, an optional chathead and reclaiming from Probita.",
             "screenshot": "custom-pets.webp"
         },
@@ -31,7 +31,7 @@
             "name": "Skilling Contracts",
             "author": "Luka",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Adds daily, weekly, and monthly skilling contracts, with contract pass XP and satchel rewards. Player-local resets require Luka's TSPS fork client."
         },
         {
@@ -47,7 +47,7 @@
             "name": "Auto-Skill",
             "author": "Luka",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Automates supported skilling, combat, and bank trips on your TSPS server. Fork-specific activities and desktop notifications require matching TSPS integrations."
         },
         {
@@ -81,7 +81,7 @@
             "name": "Leagues Items",
             "author": "Stove",
             "category": "Community",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "description": "Adds 15 OSRS Leagues items to main worlds—including teleports, storage containers, utility relics, and combat gear—each individually toggleable in plugin config.",
             "screenshot": "leagues-items.webp"
         },
@@ -92,6 +92,14 @@
             "category": "@ Ghost Plugins @",
             "version": "1.0.0",
             "description": "Account-bound recipe, gathering, and loot swaps with shareable seeds and optional Chaos rules. Requires TSPS account mode and reward hooks."
+        },
+        {
+            "id": "character-classes",
+            "name": "Character Classes",
+            "author": "GhostScape",
+            "category": "@ Ghost Plugins @",
+            "version": "1.0.0",
+            "description": "Offer new accounts a permanent combat or skilling specialization, or the standard Adventurer experience. Requires the TSPS account and gameplay hooks."
         }
     ]
 }

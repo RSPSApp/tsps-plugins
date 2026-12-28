@@ -1,0 +1,18 @@
+{
+  "ghost-mounts": {
+    "reason": "The source is in source/, but its build.mjs also packs Mount Studio, which the repository's bundler cannot do. It needs a TSPS checkout, and its compressed parts can differ between Node.js versions.",
+    "sha256": "1323b9734d7101039954033935f04e719c85e6c3bd7a03d4bb5648e999801616"
+  },
+  "tsps-autoskill": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "3b5b985dea84173fd7ca9c0bda6c888016158ab3524bcb28f16f01600b8be6cc"
+  },
+  "tsps-contracts": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "cfa9c13773538161bb23e8a29aa1556d17be3439a38f8374073e955291c8575c"
+  },
+  "tsps-mapwalk": {
+    "reason": "The source is not in this repository yet.",
+    "sha256": "7ce47e37c3399b86f7c1579e3943aaa4368caed9076bcc4eccc61a943016209d"
+  }
+}
