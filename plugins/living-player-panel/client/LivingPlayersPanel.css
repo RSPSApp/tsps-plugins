@@ -1,0 +1,112 @@
+/* The client's own greys and fonts, with the green of the plugin's icon for what is alive or switched on. */
+.living-panel {
+    --living-green: #8bc34a;
+    --living-raised: #333333;
+    --living-line: #383838;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color-scheme: dark;
+}
+.living-panel :is(h3, h4, p, ul, dl, dd) { margin: 0; padding: 0; }
+.living-panel ul { list-style: none; }
+.living-panel :is(.living-quiet, .living-settings p, .living-list span, .living-pages span, .living-count span, dt) {
+    font-family: var(--rl-font-small);
+    color: var(--rl-light-gray);
+}
+.living-panel .living-warning { color: #ffb74d; }
+
+/* Buttons and fields */
+.living-panel button {
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--living-raised);
+    color: var(--rl-text);
+    cursor: pointer;
+}
+.living-panel button:hover:not(:disabled) { background: #434343; }
+.living-panel button:disabled { color: #7d7d7d; cursor: default; }
+.living-panel .living-main { background: #41591f; }
+.living-panel .living-main:hover:not(:disabled) { background: #4f6b28; }
+.living-panel .living-main:disabled { background: var(--living-raised); }
+.living-panel .living-stop { background: #6b2a26; }
+.living-panel .living-stop:hover:not(:disabled) { background: #7f332e; }
+.living-panel :is(input:not([type="checkbox"]), select) {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background-color: var(--rl-darker-gray);
+    color: var(--rl-text);
+    outline: none;
+}
+.living-panel input::placeholder { color: var(--rl-light-gray); }
+.living-panel :is(input:not([type="checkbox"]), select):focus-visible { border-color: var(--rl-orange); }
+.living-panel :is(button, input[type="checkbox"]):focus-visible { outline: 1px solid var(--rl-orange); outline-offset: 1px; }
+.living-buttons { display: flex; gap: 6px; }
+.living-panel .living-buttons > * { flex: 1 1 0; }
+.living-panel .living-buttons + .living-buttons { margin-top: -6px; }
+
+/* How many play */
+.living-status { display: flex; flex-direction: column; gap: 7px; }
+.living-count { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.living-panel progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--rl-darker-gray); overflow: hidden; }
+.living-panel progress::-webkit-progress-bar { background: var(--rl-darker-gray); }
+.living-panel progress::-webkit-progress-value { border-radius: 3px; background: var(--living-green); }
+.living-panel progress::-moz-progress-bar { border-radius: 3px; background: var(--living-green); }
+.living-notice { padding: 8px 10px; border-radius: 5px; background: var(--rl-darker-gray); font-family: var(--rl-font-small); }
+.living-panel .living-notice { padding: 8px 10px; }
+
+/* Players or settings */
+.living-views { display: flex; padding: 3px; border-radius: 7px; background: var(--rl-darker-gray); }
+.living-panel .living-views button { flex: 1 1 0; background: none; color: var(--rl-light-gray); }
+.living-panel .living-views button:hover { color: var(--rl-text); }
+.living-panel .living-views button[aria-pressed="true"] { background: #3f3f3f; color: var(--rl-text); }
+
+/* The list */
+.living-panel .living-find { width: 100%; }
+.living-panel .living-list { margin: -4px 0; }
+.living-panel .living-list button {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 6px 22px 6px 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10' viewBox='0 0 6 10'%3E%3Cpath d='M1 1l4 4-4 4' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center no-repeat;
+    text-align: left;
+}
+.living-panel .living-list button:hover { background-color: var(--living-raised); }
+.living-panel :is(.living-list span, .living-recent li, dd, .living-now p) { overflow-wrap: anywhere; }
+.living-pages { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+/* One character */
+.living-panel .living-back { align-self: flex-start; padding: 4px 10px 4px 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10' viewBox='0 0 6 10'%3E%3Cpath d='M5 1L1 5l4 4' fill='none' stroke='%23a5a5a5' stroke-width='1.5'/%3E%3C/svg%3E") 8px center no-repeat; color: var(--rl-light-gray); }
+.living-panel .living-back:hover { background-color: var(--living-raised); color: var(--rl-text); }
+.living-now { display: flex; flex-direction: column; gap: 4px; }
+.living-panel .living-now p { color: var(--living-green); }
+.living-panel .living-levels { display: flex; padding: 8px 0; border-radius: 7px; background: var(--rl-darker-gray); }
+.living-levels div { display: flex; flex: 1 1 0; flex-direction: column-reverse; align-items: center; gap: 2px; }
+.living-panel .living-levels dd { font-family: var(--rl-font-bold); }
+.living-facts div { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 3px 0; }
+.living-recent { display: flex; flex-direction: column; gap: 5px; }
+.living-panel .living-recent li { padding-left: 14px; background: radial-gradient(circle, #777 2px, transparent 2.5px) 0 5px / 6px 6px no-repeat; font-family: var(--rl-font-small); }
+
+/* The settings */
+.living-panel .living-settings { padding: 0 10px; border-radius: 7px; background: #2f2f2f; }
+.living-settings li { display: flex; flex-direction: column; gap: 4px; padding: 9px 0; }
+.living-settings li + li { border-top: 1px solid var(--living-line); }
+.living-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.living-setting strong { flex: 0 0 auto; max-width: 60%; overflow-wrap: anywhere; color: #a5c96a; font-weight: normal; }
+.living-setting .living-off { color: #a5a5a5; }
+.living-group { display: flex; flex-direction: column; gap: 6px; }
+.living-panel .living-switches { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; padding: 5px 10px; }
+.living-panel .living-switches li { min-width: 0; padding: 5px 0; border: 0; }
+.living-panel .living-switches .living-setting > span { min-width: 0; overflow: hidden; font-family: var(--rl-font-small); text-overflow: ellipsis; }
+
+@media (hover: none) {
+    .living-panel :is(button, input:not([type="checkbox"]), select) { min-height: 36px; }
+}
