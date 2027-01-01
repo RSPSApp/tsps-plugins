@@ -24,3 +24,13 @@ test("all Summoning data references resolve within the base plugin", () => {
 test("every file of the cache folder that plugin.json names is there", () => {
   for (const things of Object.values(manifest.cache)) for (const [name, file] of Object.entries(things)) assert.ok(existsSync(path.join(HERE, "cache", file)), name);
 });
+
+test("the shared map patch contains all Summoning sites and people", () => {
+  const { regions, objects, npcs } = require("../src/summoning/map.json");
+  assert.deepEqual(Object.keys(regions), ["8787", "10031", "11573"]);
+  assert.equal(objects.length, 64);
+  assert.equal(npcs.length, 151);
+  assert.equal(new Set(objects.map(row => JSON.stringify(row))).size, objects.length);
+  assert.ok(objects.some(row => row.id === "summoning:obelisk" && row.position.x === 2209 && row.position.y === 5344));
+  assert.ok(npcs.some(row => row.id === "summoning:pikkupstix" && row.x === 2926 && row.y === 3443));
+});

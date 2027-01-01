@@ -1,7 +1,7 @@
 "use strict";
 
 // Wolf Whistle, the quest that teaches the skill: the steps, lines and rewards of 2009 (read from 2009scape; the code is this plugin's
-// own). It is played in, above and under Pikkupstix's house, which Map.Summoning.js puts back in Taverley.
+// own). It is played in, above and under Pikkupstix's house, which map.json puts back in Taverley.
 
 const { number, summoning, animation, graphic } = require("./Data.Summoning.js");
 const Familiars = require("./Familiars.Summoning.js");
