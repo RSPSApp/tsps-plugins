@@ -228,6 +228,14 @@
             "category": "Tools",
             "version": "1.0.0",
             "description": "Shows admins the locations of players in yellow and bots in white while the world map is open."
+        },
+        {
+            "id": "new-plugin2",
+            "name": "BossRecorder",
+            "author": "zerking__",
+            "category": "Tools",
+            "version": "1.0.0",
+            "description": "Recorder"
         }
     ]
 }
