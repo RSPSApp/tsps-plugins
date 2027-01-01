@@ -1,0 +1,23 @@
+{
+  "id": "living-player-panel",
+  "name": "Living Player Panel",
+  "version": "1.0.0",
+  "author": "Budbomber",
+  "description": "For server administrators: see what the server's Living Players are doing, and add, remove, start or stop them.",
+  "client": {
+    "mode": "standalone",
+    "directory": "livingplayers",
+    "configKey": "livingplayersplugin",
+    "entry": "LivingPlayersPlugin",
+    "keywords": [
+      "admin",
+      "bots",
+      "living players"
+    ],
+    "tags": [
+      "Utilities"
+    ],
+    "hasConfig": false,
+    "icon": false
+  }
+}

@@ -515,6 +515,18 @@
             "server": true
         },
         {
+            "id": "living-player-panel",
+            "name": "Living Player Panel",
+            "author": "Budbomber",
+            "version": "1.0.0",
+            "description": "For server administrators: see what the server's Living Players are doing, and add, remove, start or stop them.",
+            "server": false,
+            "client": {
+                "mode": "standalone",
+                "version": "1.0.0"
+            }
+        },
+        {
             "id": "loot-tracker",
             "name": "Loot Tracker",
             "author": "TSPS",
