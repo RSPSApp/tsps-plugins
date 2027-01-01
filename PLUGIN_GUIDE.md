@@ -5,7 +5,7 @@
 ## Manifest
 
 Choose a root `category` from [the submission categories](scripts/pluginCategories.json)
-for server plugins. Put credits in `author`. The ZIP manifest inherits the root category.
+for server plugins. Put credits in `author`. The generated server ZIP inherits the root category.
 For the default `Community` category, the packager can omit that field.
 Client-only plugins can omit it and keep using client tags.
 
@@ -41,7 +41,12 @@ The client entry is the exported class in `client/FrostKingPlugin.ts` or `.tsx`.
 Include a client README. See [client conventions](client-hub/CONTRIBUTING.md).
 Keep existing client directory aliases, config keys and order stable. They preserve
 imports, preferences and startup order. New plugins default to their public ID and
-follow the ordered plugins. Put additional Hub IDs in `server.requiredClientPlugins`.
+follow the ordered plugins.
+
+Choose `client.mode` for the plugin’s own client component. For a required pair,
+the packager adds the plugin ID to `requiredClientPlugins` in the generated server
+ZIP. To require another client plugin, add its ID to `server.requiredClientPlugins`
+in the source manifest, for example `"requiredClientPlugins": ["bank-tags"]` inside `server`.
 
 | Client mode | Browsable | Automatically required by this server package |
 | --- | --- | --- |
@@ -53,13 +58,11 @@ The client download catalogue retains every mode. Optional recommendations need
 support from the consuming UI. Existing independent listings sharing an ID can
 override client author, description and version. Required pairs share the version.
 
-`plugin:catalogue` generates the website index in `dist/catalogue.json`, the
-standalone browser list in `dist/client-catalogue.json` and the server list in
-`dist/server-catalogue.json`. Commit both generated indexes. The website reads `hub.json` and server installers
-read the server-only `catalogue.json`. Only distribute built ZIPs and the client
-release output. The temporary `*-source` directories are build inputs.
+Run `yarn plugin:catalogue` and commit changes to the website index (`hub.json`)
+and the server installer index (`catalogue.json`). Files under `dist/` are build
+outputs. The browser reads the signed client release.
 
-See [migration and release checks](MIGRATION.md) before enabling publishing.
+For an older plugin, follow the [upgrade guide](MIGRATION.md).
 
 ## Package layout
 
@@ -150,6 +153,11 @@ check is not enough there.
 
 ## Publish a release
 
+Client releases use the [signed client build](client-hub/README.md). When a server
+update needs a new client feature, verify the client release is available first.
+
+### Server ZIPs
+
 Update the version in the plugin manifest and run `yarn plugin:catalogue`, then open a
 PR. The **Publish plugin releases** workflow checks that the catalogue entries can
 be packaged. After the PR merges into `main`, it publishes each new version as
@@ -166,8 +174,7 @@ or a reference to a top-level `const`. Values can be JSON literals or top-level
 constants. Computed declarations that need to run JavaScript remain available
 after startup.
 
-For a local ZIP, run `npm ci` with Node.js 24, then `python3 scripts/package-plugin.py <id>`. To check the whole
-catalogue locally, run `python3 scripts/package-plugin.py --catalogue`.
+For a local ZIP, run `yarn plugin:build <id>`. Use `yarn plugin:check` to check the whole Hub.
 
 ## Bundle a modular plugin
 

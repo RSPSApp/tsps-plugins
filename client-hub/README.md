@@ -1,7 +1,9 @@
 # Client build support
 
-[Unified Hub](../README.md) · [Contributing](CONTRIBUTING.md) · [Release migration](../MIGRATION.md)
+[Unified Hub](../README.md) · [Contributing](CONTRIBUTING.md) · [Release steps](../PLUGIN_GUIDE.md#publish-a-release)
 
+Client publication runs on `main` in `RSPSApp/tsps-plugins` when the repository variable
+`UNIFIED_CLIENT_RELEASES` is set to `enabled`. Pull requests run checks only.
 The publishing job signs with the repository secret `PLUGIN_SIGNING_KEY` (P-256 PKCS#8).
 The verification key is shipped with TSPS. Rotate it in coordination with a client release.
 Treat merges to main and workflow edits as client code releases. Plugins run with the

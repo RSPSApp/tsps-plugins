@@ -62,4 +62,4 @@ To skip the wizard and create a paired plugin without assets, run `yarn plugin:n
 2. Run `yarn plugin:catalogue` to refresh the listings, then `yarn plugin:check` to validate the Hub.
 3. Commit your plugin and any changes to `hub.json` and `catalogue.json`. Open a pull request. GitHub Actions publishes new versions after merge.
 
-[Manifest and categories](PLUGIN_GUIDE.md#manifest) · [Cache assets](PLUGIN_GUIDE.md#optional-cache-assets) · [Bundling source](PLUGIN_GUIDE.md#include-the-source-of-a-bundled-plugin) · [Client conventions](client-hub/CONTRIBUTING.md) · [Release details](PLUGIN_GUIDE.md#publish-a-release)
+[Upgrade an older plugin](MIGRATION.md) · [Manifest and categories](PLUGIN_GUIDE.md#manifest) · [Cache assets](PLUGIN_GUIDE.md#optional-cache-assets) · [Bundling source](PLUGIN_GUIDE.md#include-the-source-of-a-bundled-plugin) · [Client conventions](client-hub/CONTRIBUTING.md) · [Release details](PLUGIN_GUIDE.md#publish-a-release)
