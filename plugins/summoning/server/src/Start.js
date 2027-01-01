@@ -39,7 +39,8 @@ module.exports = {
     Potion.start(api);
     Content.start(api);
     for (const definition of DEFINITIONS) api.registerCustomInterface(definition);
-    Object.assign(spawns, main().applyMapPatch(api, patch));
+    api.registerDefinitionSource("npc_spawns", { name: "summoning", load: () => spawns.npcs });
+    spawns.objects = main().applyMapPatch(api, patch);
 
     const gain = (player, experience) => player.getSkillManager().addExperiences(skill, experience);
     const levelOf = (player) => player.getSkillManager().getMaxLevel(skill);
