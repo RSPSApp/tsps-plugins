@@ -1,7 +1,7 @@
 {
   "id": "wasd-camera",
   "name": "WASD Camera",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "TSPS",
   "description": "Turn with WASD and press Enter to chat. Enable before login, then select WASD Camera in All Settings on supported worlds.",
   "client": {
@@ -22,5 +22,10 @@
     ],
     "hasConfig": false,
     "icon": false
+  },
+  "category": "Interfaces",
+  "server": {
+    "name": "WasdCamera",
+    "description": "Offer WASD camera controls at login. Each player chooses whether to use them."
   }
 }

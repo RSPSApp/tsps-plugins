@@ -118,12 +118,44 @@
             "description": "Adds the summoning skill and familiars."
         },
         {
+            "id": "distant-world",
+            "name": "Distant World",
+            "author": "TSPS",
+            "category": "World",
+            "version": "1.1.0",
+            "description": "Set terrain distance and fog, and see animated previews of distant NPCs"
+        },
+        {
             "id": "living-player",
             "name": "Living Player",
             "author": "Budbomber",
             "category": "Community",
             "version": "0.1.0",
             "description": "Characters that play the game for themselves: skills, quests, fights, shops and the Grand Exchange, each with its own goals and memory."
+        },
+        {
+            "id": "real-weather",
+            "name": "Real Weather",
+            "author": "TSPS",
+            "category": "World",
+            "version": "1.2.0",
+            "description": "Regional weather, changing daylight, wet terrain, snow cover and interactive ground mist."
+        },
+        {
+            "id": "voice-chat",
+            "name": "Voice Chat",
+            "author": "TSPS",
+            "category": "Community",
+            "version": "1.1.0",
+            "description": "Replace Report with voice controls. Starts listening; select On to use your microphone."
+        },
+        {
+            "id": "wasd-camera",
+            "name": "WASD Camera",
+            "author": "TSPS",
+            "category": "Interfaces",
+            "version": "1.1.0",
+            "description": "Turn with WASD and press Enter to chat. Enable before login, then select WASD Camera in All Settings on supported worlds."
         }
     ]
 }

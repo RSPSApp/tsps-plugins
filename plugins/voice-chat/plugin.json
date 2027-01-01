@@ -1,7 +1,7 @@
 {
   "id": "voice-chat",
   "name": "Voice Chat",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "TSPS",
   "description": "Replace Report with voice controls. Starts listening; select On to use your microphone.",
   "client": {
@@ -20,5 +20,10 @@
     ],
     "hasConfig": true,
     "icon": false
+  },
+  "category": "Community",
+  "server": {
+    "name": "VoiceChat",
+    "description": "Enable proximity voice signalling for players on the same plane and in the same instance. Off by default."
   }
 }

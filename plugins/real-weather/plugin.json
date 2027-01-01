@@ -1,7 +1,7 @@
 {
   "id": "real-weather",
   "name": "Real Weather",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "TSPS",
   "description": "Regional weather, changing daylight, wet terrain, snow cover and interactive ground mist.",
   "client": {
@@ -23,5 +23,10 @@
     ],
     "hasConfig": true,
     "icon": false
+  },
+  "category": "World",
+  "server": {
+    "name": "RealWeather",
+    "description": "Share regional forecasts and a world clock, or choose one weather preset for everyone."
   }
 }

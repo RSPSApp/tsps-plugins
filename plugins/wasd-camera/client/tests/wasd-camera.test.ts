@@ -132,7 +132,9 @@ async function main() {
     assert.deepEqual(press(input, UP).held, [], "nor while typing");
     release(input, UP);
     paste.paste(clipboard("hi"));
-    assert.deepEqual(input.keyEvents.splice(0).map((event) => event.keyPressed), [104, 105], "while typing, a paste types");
+    const pasted = input.keyEvents.splice(0).flatMap(event =>
+        "edit" in event && typeof event.edit === "function" ? [...event.edit()] : [event]);
+    assert.deepEqual(pasted.map(event => event.keyPressed), [104, 105], "while typing, a paste types");
     // Enter sends the message (the chatbox gets it), then the line locks again.
     assert.deepEqual(press(input, ENTER).events, enter);
     release(input, ENTER);

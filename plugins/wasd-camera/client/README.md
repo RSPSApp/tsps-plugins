@@ -10,8 +10,7 @@ WASD Camera does nothing.
 
 ## Who gets it
 
-- **Server owners** switch it on or off with the `WasdCamera` plugin on the world config page
-  (`server/plugins/interface/WasdCamera.plugin.js`, on by default). At login it sends the client
+- **Server owners** install WASD Camera from the Plugin Hub. The `WasdCamera` switch is on by default once installed. At login it sends the client
   the `wasd-camera` plugin message; a world that doesn't send it has no WASD Camera row.
 - **Players** turn it on in All Settings > Controls, at the end of the category, or by searching
   for "wasd". It is off until they do, and the choice is kept in the browser

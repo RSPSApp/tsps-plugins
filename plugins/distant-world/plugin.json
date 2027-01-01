@@ -1,7 +1,7 @@
 {
   "id": "distant-world",
   "name": "Distant World",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "TSPS",
   "description": "Set terrain distance and fog, and see animated previews of distant NPCs",
   "client": {
@@ -22,5 +22,10 @@
     ],
     "hasConfig": true,
     "icon": false
+  },
+  "category": "World",
+  "server": {
+    "name": "DistantWorld",
+    "description": "Show previews of distant public NPC spawns without extending the interaction range."
   }
 }

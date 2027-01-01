@@ -4,6 +4,9 @@ Regional weather, changing daylight, wet terrain, snow cover and interactive gro
 
 ## Shared world weather
 
+Install the Real Weather server package from the Plugin Hub to use shared weather.
+The existing `RealWeather:shared` and `RealWeather:preset` settings still apply.
+
 A world can share its weather (TSPS `docs/real-weather.md`, the server's Real Weather plugin and its
 "Shared weather" setting). On such a world the plugin takes the settings that shape the forecast and
 the clock from its defaults instead of yours: season, change interval, forecast mode, the pattern

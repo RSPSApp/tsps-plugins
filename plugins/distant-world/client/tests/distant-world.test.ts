@@ -1027,7 +1027,7 @@ test("real Varrock and Barbarian Village catalogs keep all NPC types and produce
     const { SceneBuilder, LocLoadType } = await import('../rs/scene/SceneBuilder');
     const { LocModelLoader } = await import('../rs/config/loctype/LocModelLoader');
     const { DistantWorldPlugin } = await import('../game/plugins/distantworld/DistantWorldPlugin');
-    const server = require('../../server/plugins/world/DistantWorld.plugin.js');
+    const server = require(require('node:path').join(process.env.TSPS_PLUGINS_ROOT, 'plugins/distant-world/server/DistantWorld.plugin.js'));
     const rows: { id: number; x: number; y: number; level: number; wanderRadius?: number }[] = require('../../server/data/definitions/npc-spawns.json');
     const cache = loadCache(loadCacheList(loadCacheInfos()).latest);
     const factory = getCacheLoaderFactory(cache.info, CacheSystem.fromFiles(cache.info, cache.files));

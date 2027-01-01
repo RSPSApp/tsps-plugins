@@ -66,6 +66,7 @@ function build() {
     if (existsSync(server)) symlinkSync(server, "dist/test/server", "junction");
     script("stage", copy);
     cpSync("client-hub/scripts/register-assets.cjs", join(copy, "tests/register-css.cjs"));
+    process.env.TSPS_PLUGINS_ROOT = process.cwd();
     run(process.execPath, ["scripts/run-tests.mjs", ...files], copy);
 }
 build();
