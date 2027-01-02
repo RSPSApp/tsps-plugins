@@ -153,7 +153,7 @@ async function live(ctx, observation, persona, life, account, session = {}) {
     const lookupQC = k => withQuestCombat(knowledge?.lookup?.(k), life?.questCombat);
     let chose, kept = null, planned = null;
     // What can be played: the fixed adapters, and every quest the client's Quest Helper supports (Choices.helperAdapter).
-    const registry = [Choices.helperAdapter(sdk.client.read.getQuestHelper?.()?.catalog?.quests ?? [], Helper.keyFor, { members: onMembers, held: Settings.questHeld(k => Questing.questHeld(life?.questLog, k, Date.now(), Helper.PLAYS)) }), ...adaptersFor(world)];
+    const registry = [Choices.helperAdapter(sdk.client.read.getQuestHelper?.()?.catalog?.quests ?? [], Helper.keyFor, { members: onMembers, held: Settings.questHeld(k => Questing.questHeld(life?.questLog, k, Date.now(), Helper.PLAYS), params) }), ...adaptersFor(world)];
     // Asked to quest with a quest as its wish: that quest (seen live: Spook, asked for The Restless Ghost, fetched an egg for
     // Cook's Assistant, the first unfinished walkthrough).
     const wishedQuest = params.activity === "questing" ? Object.entries(Questing.QUESTS).find(([, q]) => q.key === params.wish)?.[0] ?? null : null;
@@ -167,7 +167,7 @@ async function live(ctx, observation, persona, life, account, session = {}) {
         if (open) await actions.questHelper(String(open).replace(/^quests\//, "").replace(/-/g, "_"), { timeoutTicks: 60 }).catch(() => null);
     }
     const helperAfter = params.activity === "questing" && !params.wish && Object.values(Questing.QUESTS).every(q => questDone(q.name))
-        ? Choices.helperNext(sdk.client.read.getQuestHelper?.()?.catalog?.quests ?? [], { members: onMembers, held: Settings.questHeld(k => Questing.questHeld(life?.questLog, k, Date.now(), Helper.PLAYS)), seed: persona?.seed ?? persona?.name ?? null }) : null;
+        ? Choices.helperNext(sdk.client.read.getQuestHelper?.()?.catalog?.quests ?? [], { members: onMembers, held: Settings.questHeld(k => Questing.questHeld(life?.questLog, k, Date.now(), Helper.PLAYS), params), seed: persona?.seed ?? persona?.name ?? null }) : null;
     const helperQuest = helperWish ?? helperAfter;
     if (!auto) chose = { activity: params.activity, why: ["asked to"], ...(wishedQuest ? { quest: wishedQuest } : {}), ...(helperQuest ? { helperQuest } : {}) };
     else if (catalogue) {

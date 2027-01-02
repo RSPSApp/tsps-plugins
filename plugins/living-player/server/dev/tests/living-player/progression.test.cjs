@@ -293,12 +293,12 @@ test("an acting run answers a new character's first-login screens before anythin
 });
 
 test("the town plan keeps a new account's first login (setup onboarded: false, TSPS #9196)", () => {
-    const town = require("../../../plans/living-town.json");
+    const town = require("../../../plans/living-players.json");
     assert.ok(town.rows.every(r => r.setup?.onboarded === false && !("onboarding" in r)));
 });
 
 test("a new account's bank holds a starter set: coins, bronze armour, ranged and magic gear, arrows, runes, tools and food", () => {
-    const { setup } = require("../../../plans/living-town.json").rows[0];
+    const { setup } = require("../../../plans/living-players.json").rows[0];
     assert.equal(setup.inventory, undefined, "leaving Tutorial Island clears what is carried and worn, not the bank");
     assert.equal(setup.equipment, undefined);
     const has = Object.fromEntries(setup.bank);

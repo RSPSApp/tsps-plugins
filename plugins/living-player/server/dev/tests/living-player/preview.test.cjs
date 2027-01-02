@@ -65,11 +65,13 @@ test("private bundle registers with the host and both templates normalize", () =
     assert.equal(script.style, "run");
     const manifest = require(path.join(root, "../plugin.json")).server;
     assert.equal(manifest.name, plugin.name);
-    for (const id of ["solo/living_player_solo", "living-town"]) {
+    for (const id of ["solo/living_player_solo", "living-players"]) {
         const template = require(path.join(root, "plans", id + ".json"));
         const plan = plans.normalize(template, { scripts: new Set([script.id]) });
         assert.deepEqual(plan.rows, template.rows);
-        assert.deepEqual(scripts.resolveParams(script, plan.rows[0].params), plan.rows[0].params);
+        const params = plans.expand(plan, plans.resolveVariables(plan, {}))[0].params;
+        const resolved = scripts.resolveParams(script, params);
+        for (const [key, value] of Object.entries(params)) assert.deepEqual(resolved[key], value);
     }
 });
 

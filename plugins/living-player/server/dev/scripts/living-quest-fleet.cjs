@@ -68,7 +68,7 @@ function questPlan(quests, per, all, items) {
 // What a self-directed account starts with when asked (--pack <coins>): money, the basic tools, a weapon and some food, as a friend hands a new player.
 const PACK = [["Bronze axe", 1], ["Bronze pickaxe", 1], ["Tinderbox", 1], ["Small fishing net", 1], ["Hammer", 1], ["Knife", 1], ["Chisel", 1], ["Bronze scimitar", 1], ["Wooden shield", 1], ["Bread", 10]];
 // How a new account starts, as the town plan has it (on the dedi the plan lies beside this script).
-const newAccount = () => require(["./living-town.json", "../../plans/living-town.json"].find(f => fs.existsSync(path.join(__dirname, f)))).rows[0].setup;
+const newAccount = () => require(["./living-players.json", "../../plans/living-players.json"].find(f => fs.existsSync(path.join(__dirname, f)))).rows[0].setup;
 function freshPlan(count, coins = 0) {
     return { id: "living-fresh-fleet", name: "Fresh fleet", category: "world", requires: { scripts: ["living_player"] }, rows: Array.from({ length: Math.ceil(count / 60) }, (_, k) => Math.min(60, count - k * 60)).map((n, k) => ({ script: "living_player", count: n, persistent: true, location: { x: 3222, y: 3218, z: 0 },
         names: Array.from({ length: n }, (_, i) => "Fresh " + String(k * 60 + i + 1).padStart(3, "0")), setup: coins > 0 ? { onboarded: true, inventory: [["Coins", coins], ...PACK] } : newAccount(), params: params({ activity: "auto" }) })) };

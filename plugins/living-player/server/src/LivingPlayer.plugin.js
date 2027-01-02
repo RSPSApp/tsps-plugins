@@ -63,6 +63,7 @@ const script = {
         priority: { type: "choice", label: "Preferred activity in auto mode, with preparation and alternatives", choices: ACTIVITIES, default: "auto" },
         cycles: { type: "number", label: "Steps in a row (it stops early when stuck)", min: 1, max: 200, default: 200 },
         members: { type: "boolean", label: "A member: plays members content on a members world (off: free-to-play content only)", default: true },
+        activities: { type: "json", label: "Activities allowed by this plan", default: {} },
         probeChild: { type: "boolean", label: "Run one bounded child call on the current tile (test)", default: false },
     },
     run,

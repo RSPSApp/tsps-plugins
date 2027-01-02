@@ -133,7 +133,7 @@ function accountOf(sdk, persona, params, life) {
     const read = Account.readMode(varbit(Account.MODE_VARBIT), varbit(Account.HARDCORE_DEAD_VARBIT) ?? 0, life?.mode);
     const mode = read.mode;
     const build = Account.buildFor(persona, params.build && params.build !== "auto" ? params.build : life?.build);
-    return { mode, build, modeConfirmed: read.confirmed, ...(read.why ? { modeWhy: read.why } : {}), policy: Settings.policy(Account.policy({ mode, build, persona })),
+    return { mode, build, modeConfirmed: read.confirmed, ...(read.why ? { modeWhy: read.why } : {}), policy: Settings.policy(Account.policy({ mode, build, persona }), params),
         change: Account.change(life?.mode, mode, read.confirmed) };
 }
 // The note after one acted step: what it learned (places, bank, group storage), what it did and how that went (per-activity statistics).

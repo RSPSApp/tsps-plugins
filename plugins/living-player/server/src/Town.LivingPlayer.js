@@ -5,7 +5,7 @@
 // plugin alone logs anybody in or out. It also starts them with the server, when the owner lists the plan in BOT_PLANS_RUN (see the guide).
 const Settings = require("./Settings.LivingPlayer");
 
-// The basic starter set, besides its coins: the same as in plans/living-town.json (a test compares them).
+// The basic starter set, besides its coins: the same as in plans/living-players.json (a test compares them).
 const BASIC = [
     ["Bronze full helm", 1], ["Bronze platebody", 1], ["Bronze platelegs", 1], ["Bronze boots", 1], ["Bronze kiteshield", 1], ["Bronze scimitar", 1],
     ["Leather cowl", 1], ["Leather body", 1], ["Leather chaps", 1], ["Leather vambraces", 1], ["Leather boots", 1], ["Bronze arrow", 200],
@@ -59,7 +59,7 @@ function noteGuide(answer) {
 const DESCRIPTION = "This server's Living Players. Made and changed by ::living.";
 const REFUSED = `The saved bot plan "${ID}" is not one ::living can change: it runs something else, or has rows ::living does not make. Nothing was changed. Rename or delete it in ::bots, or change it there.`;
 /** Is it a plan of saved characters of this script and nothing else, each row with a plain number of them? */
-const ours = p => p.source === "saved" && p.rows.length > 0 && p.rows.every(row => row.script === "living_player" && row.persistent === true && Number.isInteger(row.count) && !row.players && !row.rows && !row.near);
+const ours = p => ["saved", "edited", "default"].includes(p.source) && p.rows.length > 0 && p.rows.every(row => row.script === "living_player" && row.persistent === true && Number.isInteger(row.count) && !row.players && !row.rows && !row.near);
 
 function register(api) {
     // The Bots plugin answers at once. No result and no error: nobody listened.
@@ -95,7 +95,10 @@ function register(api) {
     const words = {
         add(word) {
             const wanted = number(word), p = plan(), rows = rowsOf(p), most = Math.min(Settings.get("maxCharacters"), ROW * ROWS);
-            const after = grown(rows, Math.min(wanted, Math.max(0, most - total(rows)))), added = total(after) - total(rows);
+            // An untouched template is a suggestion until the owner starts or edits it.
+            const before = p?.source === "default" && !running(p) ? [] : rows;
+            const after = grown(before, Math.min(wanted, Math.max(0, most - total(before)))), added = total(after) - total(before);
+            if (p?.rows[0]?.params) for (const row of after) row.params ??= { ...p.rows[0].params };
             if (!added) return `There are ${total(rows)} already, the most this server allows (Most characters at once, in the server panel).`;
             const done = grow(p, after);
             return `${added} added: ${total(after)} characters. ${done.bots.length} logged in now.${problems(done.problems ?? [])}${missing()}`;

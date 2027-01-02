@@ -30,21 +30,22 @@ const UNFINISHED = new Set(["mage_arena_ii", "while_guthix_sleeps", "a_night_at_
     "my_arms_big_adventure", "rag_and_bone_man_ii", "ratcatchers", "the_red_reef", "secrets_of_the_north", "shield_of_arrav", "song_of_the_elves",
     "the_birds_and_the_wasps", "the_final_dawn", "the_heart_of_darkness", "troubled_tortugans", "writings_on_the_wall"]);
 /** Is a quest left alone: quests switched off, held for its own reason (`held`), or one nobody finishes yet? */
-const questHeld = held => key => !get("quests") || Boolean(held(key)) || (UNFINISHED.has(key) && !get("unfinishedQuests"));
+const allowed = (key, params) => get(key) && params?.activities?.[key] !== false;
+const questHeld = (held, params) => key => !allowed("quests", params) || Boolean(held(key)) || (UNFINISHED.has(key) && !allowed("unfinishedQuests", params));
 
 /** Has the owner switched a skill off for everybody? */
-const skillOff = skill => {
+const skillOff = (skill, params) => {
     const name = String(skill).toLowerCase().replace(/^runecraft$/, "runecrafting"), key = "train" + name.charAt(0).toUpperCase() + name.slice(1);
-    return Object.hasOwn(DEFAULTS, key) && !get(key);
+    return Object.hasOwn(DEFAULTS, key) && !allowed(key, params);
 };
 const RULES = Object.keys(DEFAULTS).filter(key => key.startsWith("train") || ["grandExchange", "combat", "wilderness"].includes(key));
 /** An account's rules, without what the owner has switched off. A switch that is on allows no more than the account does. */
-const policy = rules => (RULES.every(key => get(key)) ? rules : {
+const policy = (rules, params) => (RULES.every(key => allowed(key, params)) ? rules : {
     ...rules,
-    ...(rules.trains ? { trains: (skill, level) => !skillOff(skill) && rules.trains(skill, level) } : {}),
-    ...(get("wilderness") ? {} : { wilderness: false }),
-    ...(get("grandExchange") ? {} : { exchange: false, routes: route => route.via !== "ge" && rules.routes(route) }),
-    ...(get("combat") ? {} : { combat: false, fleeWhenAttacked: true }),
+    ...(rules.trains ? { trains: (skill, level) => !skillOff(skill, params) && rules.trains(skill, level) } : {}),
+    ...(allowed("wilderness", params) ? {} : { wilderness: false }),
+    ...(allowed("grandExchange", params) ? {} : { exchange: false, routes: route => route.via !== "ge" && rules.routes(route) }),
+    ...(allowed("combat", params) ? {} : { combat: false, fleeWhenAttacked: true }),
 });
 /** A character's own parameters: free-to-play when the owner says so for everybody. */
 const params = own => (get("members") ? own : { ...own, members: false });

@@ -546,7 +546,7 @@
             "id": "living-player",
             "name": "Living Player",
             "author": "Budbomber",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "description": "Characters that play the game for themselves: skills, quests, fights, shops and the Grand Exchange, each with its own goals and memory.",
             "category": "Community",
             "server": true

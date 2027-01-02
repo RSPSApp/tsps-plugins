@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Settings = require("../../../src/Settings.LivingPlayer");
 const Town = require("../../../src/Town.LivingPlayer");
-const TOWN = require("../../../plans/living-town.json");
+const TOWN = require("../../../plans/living-players.json");
 
 // The bots plugin itself: its control surface and plan engine from the TSPS checkout. Only logging a character in or out is played.
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -16,6 +16,7 @@ const Control = tsps("plugins/bots/Control.Bots"), Host = tsps("plugins/bots/Hos
 
 function server(config = {}, { bots = true, refuse = null } = {}) {
     Plans.reset();
+    Plans.useShipped(tsps("plugins/bots/Startup.Bots").SHIPPED);
     Plans._state.file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "living-")), "bot-plans.json");
     const h = { commands: {}, calls: [], online: new Set(), hooks: [] };
     const none = fakeSdk({ core: { PlayerRights: { ADMINISTRATOR: "admin" } }, emitCustomEvent() {}, onCustomEvent() {}, registerCommand() {}, log() {} });
@@ -207,4 +208,33 @@ test("status says the server has no Quest Helper once a character was told so, u
     assert.match(h.type("status"), /Missing: Quest Helper/, "a slow answer says nothing either way");
     Town.noteGuide({ success: true });
     assert.doesNotMatch(h.type("status"), /Missing/);
+});
+
+test("an installed template stays stopped, and the first add uses the requested population", () => {
+    const h = server();
+    const folder = path.dirname(Plans._state.file), dir = path.join(folder, "living-player");
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify({ format: 1, id: "living-player", name: "LivingPlayer", botPlans: [TOWN] }));
+    fs.writeFileSync(path.join(dir, "LivingPlayer.plugin.js"), "");
+    Plans.useShipped(tsps("plugins/bots/Startup.Bots").SHIPPED, folder);
+    assert.equal(h.plan().source, "default");
+    assert.equal(h.online.size, 0);
+    assert.match(h.type("add 3"), /3 added: 3 characters/);
+    assert.equal(h.plan().source, "edited");
+    assert.equal(h.plan().rows[0].params.activities.combat, "$combat");
+    assert.equal(h.online.size, 3);
+});
+
+test("a plan can restrict activities without changing other characters or overriding world limits", () => {
+    Settings.load({ getPluginConfig: (key, fallback) => key === "LivingPlayer:wilderness" ? false : fallback });
+    const rules = { combat: true, wilderness: true, trains: () => true };
+    const params = { activities: { trainFishing: false, combat: false, quests: false, wilderness: true } };
+    const policy = Settings.policy(rules, params);
+    assert.equal(policy.combat, false);
+    assert.equal(policy.wilderness, false);
+    assert.equal(policy.trains("fishing"), false);
+    assert.equal(policy.trains("mining"), true);
+    assert.equal(Settings.questHeld(() => false, params)("cooks_assistant"), true);
+    assert.equal(Settings.policy(rules).trains("fishing"), true);
+    Settings.load({});
 });

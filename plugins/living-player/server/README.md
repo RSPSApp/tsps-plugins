@@ -60,7 +60,7 @@ To have no bots at all come by themselves, put `BOT_PLANS_RUN=` there, with noth
 
 **Just to try it:** `::bot living_player 5` logs in five where you stand. They are not saved: when they log out, they are gone.
 
-**For more control:** the characters are an ordinary bot plan called **Living Players**, which you can also see and change in `::bots` and in the server panel. What you change there stays when you use `::living`, which only changes how many there are. It leaves a plan alone that has that name and holds anything but saved Living Players. [living-town.json](plans/living-town.json) shows how to write one of your own.
+**For more control:** the characters are an ordinary bot plan called **Living Players**, which you can also see and change in `::bots` and in the server panel. What you change there stays when you use `::living`, which only changes how many there are. It leaves a plan alone that has that name and holds anything but saved Living Players. [living-players.json](plans/living-players.json) shows how to write one of your own.
 
 ## Settings
 
