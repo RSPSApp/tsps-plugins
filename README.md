@@ -60,6 +60,16 @@ To skip the wizard and create a paired plugin without assets, run `yarn plugin:n
 
 ## Publish a plugin
 
+Sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. Start from an up-to-date `main`, keep only your plugin changes in the checkout and bump `plugin.json`’s version for an existing release.
+
+```sh
+yarn plugin:submit frost-king
+```
+
+This regenerates both listings, runs `plugin:check`, creates a submission branch, commits the plugin folder and listings, pushes and opens a public pull request. Review all new files in the plugin folder first. If you lack write access, the command creates or uses your GitHub fork. Run it again on the same branch to update the PR. GitHub Actions publishes after merge. No ZIP upload is needed.
+
+To submit manually instead, follow these steps.
+
 1. Update the version in `plugin.json` for changes to an existing release.
 2. Run `yarn plugin:catalogue` to refresh the listings, then `yarn plugin:check` to validate the Hub.
 3. Commit your plugin and any changes to `hub.json` and `catalogue.json`. Open a pull request. GitHub Actions publishes new versions after merge.

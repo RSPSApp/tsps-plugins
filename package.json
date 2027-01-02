@@ -11,6 +11,7 @@
     "plugin:catalogue": "node scripts/catalogues.mjs both --write",
     "plugin:check": "node scripts/plugin.mjs check",
     "plugin:build": "node scripts/plugin.mjs build",
+    "plugin:submit": "node scripts/submit.mjs",
     "plugin:test": "node scripts/plugin.mjs test",
     "plugin:dev": "node scripts/plugin.mjs dev"
   }
