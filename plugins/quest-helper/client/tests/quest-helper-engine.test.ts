@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { evaluate, progressOf } from "../game/plugins/questhelper/engine/Guide";
+import { present } from "../game/plugins/questhelper/engine/Present";
 
 for (const [questKey, field, id, end] of [
     ["a_night_at_the_theatre", "varbits", 12276, 86],
@@ -36,3 +37,28 @@ assert.equal(section(true).locked, true);
 assert.equal(section().locked, true);
 assert.equal(section(undefined, {}).locked, false);
 assert.equal(section(false).locked, false);
+
+// The on-screen panel: the quest's name, the step's text, then each requirement in its pass or fail colour (makeOverlayHint).
+const cook = (inventory: {id: number; quantity: number; slot: number}[]) => evaluate({questKey: "cooks_assistant", snapshot: {
+    varbits: {}, varps: {29: 0}, inventory, equipment: [], bank: [], widgets: [], skills: {}, localPlayer: {name: "Player", x: 3200, y: 3200, plane: 0},
+}}, {})?.overlayPanel;
+const bucket = [{kind: "line", left: "Cook's Assistant"}, {kind: "line", left: ""},
+    {kind: "line", left: "Purchase a bucket from the Lumbridge General Store.", leftColor: "#bebebe"}, {kind: "line", left: "Requirements:"}];
+assert.deepEqual(cook([]), [...bucket, {kind: "line", left: "2 x Coins", state: "fail"},
+    {kind: "line", left: "- Necessary if you do not have a pot / bucket", leftColor: "#808080"}]);
+assert.deepEqual(cook([{id: 995, quantity: 2, slot: 0}]), [...bucket, {kind: "line", left: "2 x Coins", state: "pass"}]);
+
+// A step inside another: the outer text comes first and its requirements last, each requirement once.
+const item = (name: string, id: number, extra = {}) => ({type: "requirements.item.ItemRequirement", name, id, quantity: 1, ...extra});
+const inner = {type: "steps.DetailedQuestStep", text: ["Long text."], overlayText: ["Short text."], requirements: [{ref: 2}, {ref: 3}], teleport: [{ref: 4}]};
+const graph: any = {name: "Quest", stages: [], nodes: [
+    {type: "steps.ConditionalStep", text: ["Outer."], requirements: [{ref: 3}, {ref: 4}]}, inner,
+    item("Sword", 1, {mustBeEquipped: true}), item("Rope", 2), item("Tablet", 3),
+]};
+const request = {questKey: "quest", snapshot: {inventory: [{id: 1, quantity: 1}, {id: 2, quantity: 1}], equipment: []}};
+const lines = () => present(graph, 1, request, {path: [0, 1]})?.overlayPanel.map((l: any) => [l.left, l.state].filter(Boolean).join(" | "));
+const body = ["Quest", "Outer.", "", "Short text."];
+assert.deepEqual(lines(), [...body, "Requirements:", "Sword | fail", "(equipped) | fail", "Rope | pass", "Tablet | fail", "Teleports:", "Tablet | fail"]
+    .map(l => l.replace(/^(Sword|Rope|Tablet)/, "1 x $1")));
+graph.nodes[1] = {...inner, hideRequirements: true};
+assert.deepEqual(lines(), body);

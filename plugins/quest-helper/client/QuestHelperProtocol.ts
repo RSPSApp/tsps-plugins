@@ -300,6 +300,8 @@ export type OverlayLine = {
     color?: string;
     leftColor?: string;
     rightColor?: string;
+    /** A requirement's line, drawn in the player's pass and fail colours. */
+    state?: RequirementCheck;
 };
 export type HelperPanel = {
     title: string;
@@ -392,14 +394,15 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 const list = (v: unknown, check: (v: unknown) => boolean, max = 4096): boolean => Array.isArray(v) && v.length <= max && v.every(check);
 const optional = (o: Obj, key: string, check: (v: unknown) => boolean): boolean => o[key] === undefined || check(o[key]);
 const bounds = (v: unknown): boolean => obj(v) && finite(v.x) && finite(v.y) && finite(v.width) && finite(v.height) && v.width >= 0 && v.height >= 0;
-const requirement = (v: unknown): boolean => obj(v) && str(v.name) && typeof v.met === "boolean" && optional(v, "state", v => ["pass", "fail", "partial", "boost", "neutral"].includes(v as string)) && optional(v, "tooltip", str) && optional(v, "wikiUrl", str) && optional(v, "ids", v => list(v, int)) && optional(v, "quantity", int);
+const requirementCheck = (v: unknown): boolean => ["pass", "fail", "partial", "boost", "neutral"].includes(v as string);
+const requirement = (v: unknown): boolean => obj(v) && str(v.name) && typeof v.met === "boolean" && optional(v, "state", requirementCheck) && optional(v, "tooltip", str) && optional(v, "wikiUrl", str) && optional(v, "ids", v => list(v, int)) && optional(v, "quantity", int);
 const requirements = (v: unknown): boolean => list(v, requirement, 512);
 const widgetHighlightRule = (v: unknown): boolean => obj(v) && ["widget", "spell", "step", "button", "emote", "quest"].includes(v.kind as string) && int(v.id) && ["child", "itemId", "modelId", "window", "spriteId", "list"].every(k => optional(v, k, int)) && ["text", "name"].every(k => optional(v, k, str)) && optional(v, "children", x => typeof x === "boolean");
 const choiceRule = (v: unknown): boolean => obj(v) && int(v.groupId) && int(v.childId) && typeof v.number === "boolean" && optional(v, "id", int) && ["text", "pattern", "replace"].every(k => optional(v, k, str)) && optional(v, "whole", x => typeof x === "boolean") && optional(v, "excludeGroupId", int) && optional(v, "excludeChildId", int) && optional(v, "excludes", x => list(x, str, 64));
 const strings = (v: unknown): boolean => list(v, str, 512);
 const overview = (v: unknown): boolean => obj(v) && str(v.name) && ["difficulty", "questType", "wikiUrl"].every(k => optional(v, k, str)) && ["generalRequirements", "generalRecommended", "itemRequirements", "itemRecommended"].every(k => optional(v, k, requirements)) && optional(v, "combatRequirements", strings) && optional(v, "notes", strings) && optional(v, "rewards", r => list(r, x => obj(x) && ["EXPERIENCE", "UNLOCK", "QUEST_POINT", "ITEM"].includes(x.type as string) && str(x.text), 256));
 const section = (v: unknown, depth = 0): boolean => obj(v) && depth < 4 && int(v.index) && str(v.title) && typeof v.hidden === "boolean" && typeof v.active === "boolean" && typeof v.lockable === "boolean" && optional(v, "locked", x => typeof x === "boolean") && optional(v, "unlockable", x => typeof x === "boolean") && requirements(v.requirements) && requirements(v.recommended) && list(v.steps, s => obj(s) && strings(s.text) && typeof s.active === "boolean" && typeof s.faded === "boolean" && optional(s, "tooltip", str), 1024) && optional(v, "children", c => list(c, x => section(x, depth + 1), 256));
-const overlayLine = (v: unknown): boolean => obj(v) && (v.kind === "title" || v.kind === "line") && ["text", "left", "right"].every(k => optional(v, k, str)) && ["color", "leftColor", "rightColor"].every(k => optional(v, k, paint));
+const overlayLine = (v: unknown): boolean => obj(v) && (v.kind === "title" || v.kind === "line") && ["text", "left", "right"].every(k => optional(v, k, str)) && ["color", "leftColor", "rightColor"].every(k => optional(v, k, paint)) && optional(v, "state", requirementCheck);
 const diagnostic = (v: unknown): boolean => obj(v) && str(v.code) && str(v.message) && optional(v, "helper", str) && optional(v, "method", str);
 const eligibility = (v:unknown):boolean => obj(v)&&typeof v.known==="boolean"&&typeof v.eligible==="boolean"&&list(v.missing,str,128)&&list(v.recommendedMissing,str,128)&&int(v.difficulty)&&int(v.length);
 const progress = (v:unknown):boolean => obj(v)&&str(v.questKey)&&["NOT_STARTED","IN_PROGRESS","FINISHED"].includes(v.status as string)&&int(v.stage)&&optional(v,"eligibility",eligibility);

@@ -30,6 +30,10 @@ export type OverlaySettings = {
     showTextHighlight: boolean;
     showOverlay: boolean;
     showWidgetHints: boolean;
+    passColour: number;
+    failColour: number;
+    partialSuccessColour: number;
+    boostColour: number;
 };
 
 /** What the overlays draw from: the active step, the latest snapshot and the live client. */
@@ -433,8 +437,12 @@ export class QuestHelperPanelOverlay implements WidgetOverlay {
     constructor(private readonly source: OverlaySource) {}
 
     private lines(): readonly OverlayLine[] {
-        if (!this.source.active() || !this.source.settings().showOverlay) return [];
-        return this.source.overlayPanel() ?? [];
+        if (!this.source.active()) return [];
+        const s = this.source.settings();
+        if (!s.showOverlay) return [];
+        const colours = { pass: s.passColour, fail: s.failColour, partial: s.partialSuccessColour, boost: s.boostColour, neutral: 0x808080 };
+        return (this.source.overlayPanel() ?? []).map(line => line.state
+            ? { ...line, leftColor: "#" + (colours[line.state] & 0xffffff).toString(16).padStart(6, "0") } : line);
     }
 
     signature(): string {

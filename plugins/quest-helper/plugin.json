@@ -1,7 +1,7 @@
 {
   "id": "quest-helper",
   "name": "Quest Helper",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Zoinkwiz",
   "description": "Shows quest steps, requirements and highlights. Bundled guides run locally. Additional guides depend on the world.",
   "client": {

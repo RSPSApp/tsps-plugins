@@ -11,7 +11,7 @@ import { QuestHelperPanel, defaultSettings } from "../game/plugins/questhelper/Q
 import { parseHelperCatalog, parseHelperResponse, wikiHref } from "../game/plugins/questhelper/QuestHelperProtocol";
 import { normalizeQuestName, passesSkillFilter, questListSections } from "../game/plugins/questhelper/QuestHelperOrdering";
 import { questListOptions } from "../game/plugins/questhelper/QuestHelperMenus";
-import { applyChoiceRules, highlightedItems, wrapText } from "../game/plugins/questhelper/QuestHelperOverlays";
+import { applyChoiceRules, highlightedItems, QuestHelperPanelOverlay, wrapText } from "../game/plugins/questhelper/QuestHelperOverlays";
 import { WorldMapPointManager } from "@runelite/client/ui/overlay/worldmap/WorldMapPointManager";
 import { QuestHelperWorldMapPoint } from "../game/plugins/questhelper/QuestHelperWorldMapPoint";
 import { TileHighlightManager } from "../game/highlights/TileHighlightManager";
@@ -33,6 +33,11 @@ const result: any = { protocol: 1, session: "s", sequence: 1, questKey: "cooks_a
 // Protocol: the new sidebar parts are optional and validated.
 assert.ok(parseHelperResponse(result), "overview, sections, overlay panel and choice rules parse");
 assert.ok(parseHelperResponse({ ...result, overview: undefined, sections: undefined, overlayPanel: undefined }), "an older engine without them still parses");
+assert.equal(parseHelperResponse({ ...result, overlayPanel: [{ kind: "line", left: "Egg", state: "maybe" }] }), null);
+// A requirement on the on-screen panel takes the player's own pass and fail colours.
+const onScreen = new QuestHelperPanelOverlay({ active: () => true, settings: () => ({ ...defaultSettings(), failColour: 0xff0012ab }),
+    overlayPanel: () => [{ kind: "line", left: "Egg", state: "fail" }, { kind: "line", left: "Pot", state: "pass" }] } as any);
+assert.deepEqual(JSON.parse(onScreen.signature()).map((l: any) => l.leftColor), ["#0012ab", "#00ff00"]);
 assert.equal(parseHelperResponse({ ...result, sections: [{ ...section(0, true), steps: "x" }] }), null);
 assert.equal(parseHelperResponse({ ...result, activeStep: { ...step, choiceRules: [{ groupId: "219" }] } }), null);
 assert.equal(parseHelperResponse({ ...result, activeStep: { ...step, requirements: [{ name: "x", met: true, state: "maybe" }] } }), null);

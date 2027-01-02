@@ -771,12 +771,12 @@
             "id": "quest-helper",
             "name": "Quest Helper",
             "author": "Zoinkwiz",
-            "version": "1.2.0",
+            "version": "1.2.1",
             "description": "Shows quest steps, requirements and highlights. Bundled guides run locally. Additional guides depend on the world.",
             "server": false,
             "client": {
                 "mode": "standalone",
-                "version": "1.2.0"
+                "version": "1.2.1"
             }
         },
         {
