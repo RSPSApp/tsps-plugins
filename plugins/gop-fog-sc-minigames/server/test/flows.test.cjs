@@ -38,6 +38,7 @@ function container(size) {
     setItem: (slot, item) => { items[slot] = item.itemId > 0 ? item : null; },
     add(item) { const held = filled().find((one) => one.itemId === item.itemId); if (held) held.amount += item.amount; else items[items.indexOf(null)] = item; },
     forceAdd(_player, item) { this.add(item); },
+    getAddableAmount: (item) => size > filled().length || filled().some((one) => one.itemId === item.itemId) ? item.amount : 0,
   });
 }
 function player(at = [0, 0]) {
@@ -53,6 +54,18 @@ function player(at = [0, 0]) {
     isPlayer: () => true, isPlayerBot: () => false,
   });
 }
+
+test("leaving the guild while the team still waits leaves the team, at no cost", () => {
+  const Project = require("../src/gop/Project.js"), { GUILD } = require("../src/gop/Data.js");
+  const inside = [(GUILD.x >> 6) * 64 + 20, (GUILD.y >> 6) * 64 + 20];
+  const goes = player(inside);
+  assert.ok(Project.join(goes, "yellow"));
+  const game = Project.memberOf(goes).game;
+  goes.walkTo(3222, 3218);
+  game.tick();
+  assert.equal(Project.memberOf(goes), null);
+  assert.equal(goes.attributes.size, 0, "no wait before the next game");
+});
 
 test("the Great Orb Project's portal doesn't fetch back who has left the guild", () => {
   const Project = require("../src/gop/Project.js"), { GUILD } = require("../src/gop/Data.js");
@@ -114,5 +127,10 @@ test("the battle robes keep runes that came from a rune pouch, and use a charge 
     assert.equal(robes[0].meta.fog_used, undefined);
     assert.equal(cast(1), 2);
     assert.equal(Object.values(robes[0].meta)[0], 1);
+    // In a match the cast was paid with the game's catalytic runes: no real rune comes of it.
+    require("../src/fog/Match.js").fighters.set(caster, { match: {} });
+    const catalytic = idOf("gop-fog-sc-minigames:fog-catalytic-rune", "item");
+    assert.equal(cast(2), 0);
+    assert.equal(caster.pack.getAmount(catalytic), 2);
   } finally { Math.random = roll; }
 });

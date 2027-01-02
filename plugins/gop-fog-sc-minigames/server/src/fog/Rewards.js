@@ -125,6 +125,13 @@ function giveRunes({ player }) {
   if (!runes) return;
   owed.delete(player);
   const pack = player.getInventory();
+  // In a match the game's own runes paid for the cast: those come back, never the rune that the spell names.
+  if (require("./Match.js").sideOf(player)) {
+    const amount = runes.reduce((sum, [, one]) => sum + one, 0);
+    if (!fits(player, "catalytic-rune", amount)) return;
+    give(player, "catalytic-rune", amount);
+    return useSet(player);
+  }
   let given = 0;
   for (const [itemId, amount] of runes) {
     if (!pack.getAmount(itemId) && !pack.getFreeSlots()) continue;

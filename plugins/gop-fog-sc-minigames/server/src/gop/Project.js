@@ -86,6 +86,8 @@ class Project {
     for (const member of this.players) this.watch(member);
   }
   wait() {
+    // Who leaves the guild while the team still waits has left the team, which costs nothing yet.
+    for (const { player } of this.players) if (!inGuild(at(player))) leave(player, { back: false });
     const ready = TEAMS.every((team) => this.teams[team].size >= Project.least);
     if (!ready) { this.clock = 0; return; }
     this.clock++;

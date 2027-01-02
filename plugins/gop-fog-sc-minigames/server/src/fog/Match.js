@@ -236,7 +236,7 @@ class Match {
   /** Pays both sides at once; who stayed sees the result after the break. */
   end(winner, quitter, first = () => {}) {
     this.phase = "over";
-    for (const side of this.sides) { strip(side.player, MATCH_ITEMS); side.player.getMovementQueue().setBlockMovement(true); }
+    for (const side of this.sides) { strip(side.player, MATCH_ITEMS); stance(side.player, false); side.player.getMovementQueue().setBlockMovement(true); }
     const show = onEnd(this, winner, quitter);
     first();
     if (quitter) show(quitter);
