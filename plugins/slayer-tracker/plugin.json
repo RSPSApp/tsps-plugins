@@ -1,7 +1,7 @@
 {
   "id": "slayer-tracker",
   "name": "Slayer Tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "TSPS",
   "description": "Show the current Slayer task, remaining kills, points, and task streaks.",
   "client": {
