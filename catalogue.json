@@ -110,6 +110,14 @@
             "description": "Adds the summoning skill and familiars."
         },
         {
+            "id": "gop-fog-sc-minigames",
+            "name": "GOP, FOG & SC Minigames",
+            "author": "JP-oss23",
+            "category": "Minigames",
+            "version": "1.0.0",
+            "description": "The Great Orb Project, Fist of Guthix and Stealing Creation as they were before the Evolution of Combat, with bots to play against."
+        },
+        {
             "id": "custom-character-summary",
             "name": "Custom Character Summary",
             "author": "TSPS",
