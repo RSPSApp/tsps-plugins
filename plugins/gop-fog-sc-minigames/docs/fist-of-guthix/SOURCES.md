@@ -13,7 +13,7 @@ The letters are used in the other two files.
 | **N** | Jagex's own news *Fist of Guthix*, *The Wilderness and Free Trade Return!* and *Fist of Guthix - Centralised Toggles*, copied on the RuneScape Wiki (`Update:`) | Release, place, waiting room |
 | **S9** | [2009scape](https://gitlab.com/2009scape/2009scape) (AGPL-3.0, read at commit `76081c3`): only the gloves, no game | Checking how long gloves last: 100 herbs, and 1,000 for the others |
 | **V** | [Void](https://github.com/GregHib/void) (BSD-3-Clause), the dialogue files of its Fist of Guthix | What everybody says, word for word as in the original game |
-| **J** | `FistOfGuthix.java`, a private server's version, from the Discord user "Melon". Its licence is not known | Checking D; which effect belongs to what |
+| **J** | `FistOfGuthix.java`, a private server's version, from the Discord user "Melon". The owner of this plugin is allowed to use it | Checking D; which effect belongs to what |
 | **C** | [OpenRS2 archive](https://archive.openrs2.org/) | Models, animations, graphics and the maps |
 
 Pages for WI, as `https://runescape.wiki/w/?oldid=<number>`: Battle hood 4410818, top 4410819, bottom 4410820; Combat robes 4438842, top 4350277; Druidic mage hood 4264095, robes 4264086, top 4264096; gloves: irit 4363219, avantoe 4361458, kwuarm 4363460, cadantine 4361942, shark 4433986, swordfish 4450210, dragon slayer 4447978, air 4394279, water 4402650, earth 4433165; shields: adamant berserker 4350273, adamant spike 4317886, rune spike 4416882, rune berserker 4432976; gauntlets: bronze 4330048, iron 4106698, steel 4106699, black 4106700, mithril 4350301, adamant 4350298, rune 4273881, dragon 4194750; coifs: green 4252305, blue 4106678, red 4106665, black 4426325; Fiara 4422391, Reggie 4163399.
