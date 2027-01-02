@@ -1,7 +1,7 @@
 {
   "id": "multi-lines",
   "name": "Multi-Lines",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "TSPS",
   "description": "Draws the borders of multicombat areas and the Wilderness level lines",
   "client": {

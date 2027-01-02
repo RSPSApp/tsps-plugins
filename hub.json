@@ -639,12 +639,12 @@
             "id": "multi-lines",
             "name": "Multi-Lines",
             "author": "TSPS",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "description": "Draws the borders of multicombat areas and the Wilderness level lines",
             "server": false,
             "client": {
                 "mode": "standalone",
-                "version": "1.0.0"
+                "version": "1.1.0"
             }
         },
         {

@@ -2,7 +2,7 @@ import { state } from "../network/serverConnection/state";
 import { strict as assert } from "node:assert";
 import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import { inject } from "@runelite/client/plugins/PluginInjector";
-import { multiBoxes, multiBorders, wildernessLines, wildernessLineY } from "../game/plugins/multilines/multiLines";
+import { multiZone, multiBorders, wildernessLines, wildernessLineY } from "../game/plugins/multilines/multiLines";
 import { MultiLinesPlugin } from "../game/plugins/multilines/MultiLinesPlugin";
 
 assert.equal(MultiLinesPlugin.descriptor.enabledByDefault, false, "fresh installs start disabled");
@@ -24,14 +24,19 @@ assert.deepEqual([wildernessLineY(20), wildernessLineY(30)], [3672, 3752]);
 assert.deepEqual(wildernessLines({ minX: 3000, maxX: 3100, minY: 3650, maxY: 3700 }), [{ x1: 3000, y1: 3672, x2: 3101, y2: 3672 }]);
 assert.deepEqual(wildernessLines({ minX: 3000, maxX: 3100, minY: 3200, maxY: 3300 }), []);
 
-// Zones as /api/world serves them: only multi-combat boxes with bounds count; z defaults to 0.
-const MULTI_BOXES = multiBoxes([
-    { tags: ["blast-furnace"] },
-    { minX: 3000, maxX: 3100, minY: 3500, maxY: 3600, z: 0, tags: ["pvp"] },
-    { minX: 3190, maxX: 3327, minY: 3648, maxY: 3839, tags: ["multi-combat"] },
-]);
-assert.deepEqual(MULTI_BOXES, [{ minX: 3190, maxX: 3327, minY: 3648, maxY: 3839, z: 0 }]);
-assert.ok(multiBorders(MULTI_BOXES, 0, { minX: 3180, maxX: 3200, minY: 3640, maxY: 3660 }).length > 0, "the multi edge at x 3190 / y 3648");
+// A concave outline must match the old box union, including when clipped or joined to a box.
+const vertices: [number, number][] = [[10,20],[14,20],[14,21],[12,21],[12,22],[10,22]];
+const elbow = multiZone({ polygon: vertices, z: 0 });
+const arm = { minX: 12, maxX: 13, minY: 20, maxY: 20, z: 0 };
+for (const window of [W, { minX: 11, maxX: 13, minY: 21, maxY: 22 }]) {
+    assert.deepEqual(multiBorders([elbow], 0, window), multiBorders([...box, arm], 0, window));
+}
+assert.deepEqual(multiBorders([elbow], 1, W), []);
+assert.deepEqual(multiBorders([elbow, { ...arm, minY: 21, maxY: 21 }], 0, W), multiBorders(touching, 0, W));
+const diagonal = multiZone({ polygon: [[10,20],[10,22],[12,20]], z: 0 });
+assert.deepEqual(multiBorders([diagonal], 0, W), multiBorders([{ ...arm, minX: 10, maxX: 10 }], 0, W));
+
+const zones = [{ polygon: [[3190,3648],[3328,3648],[3328,3840],[3190,3840]], z: 0 }];
 
 // The plugin draws them, in the scene and on the minimap.
 const config = inject(ConfigManager);
@@ -50,11 +55,11 @@ const client: any = {
     state.socket = { fetchContent: async (path: string) => {
         requests++;
         assert.equal(path, "/api/multi-combat");
-        return MULTI_BOXES;
+        return zones;
     } } as any;
     plugin.segments();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.deepEqual(plugin.boxes, MULTI_BOXES);
+    assert.equal(plugin.zones.length, 1);
     assert.equal(requests, 1);
     const [scene, minimap] = plugin.widgetOverlays() as any[];
     assert.equal(scene.drawBelowWidgets, true);
@@ -73,13 +78,13 @@ const client: any = {
     let finishOld!: (boxes: any[]) => void;
     state.socket = { fetchContent: () => new Promise((resolve) => { finishOld = resolve; }) } as any;
     plugin.segments();
-    assert.deepEqual(plugin.boxes, [], "switching connections clears old world bounds");
+    assert.deepEqual(plugin.zones, [], "switching connections clears old world bounds");
     state.socket = { fetchContent: async () => [] } as any;
     plugin.segments();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    finishOld(MULTI_BOXES);
+    finishOld(zones);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.deepEqual(plugin.boxes, [], "late old-world responses cannot replace new-world bounds");
+    assert.deepEqual(plugin.zones, [], "late old-world responses cannot replace new-world bounds");
     state.socket = null;
     state.webRtcConfig = undefined;
     console.log("multi-lines ok");

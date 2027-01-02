@@ -1,13 +1,37 @@
-/** A zone box of the server's own world.json (the data Wilderness.isMulti reads), inclusive. */
-export type Box = { minX: number; maxX: number; minY: number; maxY: number; z: number };
+type Box = Window & { z: number };
+type Polygon = { polygon: [number, number][]; z: number };
+export type MultiZone = Box & { contains?: (x: number, y: number) => boolean };
 /** A border segment on the grid: the line between two tiles, from (x1, y1) to (x2, y2), one axis constant. */
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
 
-/** The "multi-combat" zones of the server's world definition (served as gameplay bounds, so world.local.json applies); a zone's `z` defaults to the surface. */
-export function multiBoxes(zones: readonly any[]): Box[] {
-    return zones
-        .filter((zone) => zone.minX !== undefined && zone.tags?.includes("multi-combat"))
-        .map((zone) => ({ minX: zone.minX, maxX: zone.maxX, minY: zone.minY, maxY: zone.maxY, z: zone.z ?? 0 }));
+/** Cache edge crossings only for visible rows. Match the server's half-open tile-centre rule. */
+export function multiZone(zone: Box | Polygon): MultiZone {
+    if (!("polygon" in zone)) return zone;
+    const { polygon, z } = zone;
+    const xs = polygon.map(p => p[0]), ys = polygon.map(p => p[1]);
+    const rows = new Map<number, number[]>();
+    return {
+        z, minX: Math.min(...xs), maxX: Math.max(...xs) - 1,
+        minY: Math.min(...ys), maxY: Math.max(...ys) - 1,
+        contains(x, y) {
+            let cuts = rows.get(y);
+            if (!cuts) {
+                cuts = [];
+                const cy = y + 0.5;
+                for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+                    const [ax, ay] = polygon[i], [bx, by] = polygon[j];
+                    if ((ay > cy) !== (by > cy)) cuts.push(ax + (bx - ax) * (cy - ay) / (by - ay));
+                }
+                cuts.sort((a, b) => a - b);
+                rows.set(y, cuts);
+            }
+            for (let i = 0; i < cuts.length; i += 2) {
+                if (x + 0.5 < cuts[i]) return false;
+                if (x + 0.5 < cuts[i + 1]) return true;
+            }
+            return false;
+        },
+    };
 }
 
 /** Wilderness.LEVELLED_AREAS' surface strip: level = floor((y - 3520) / 8) + 1, from x 2944 to 3391. */
@@ -17,16 +41,16 @@ export const wildernessLineY = (level: number) => WILDERNESS.minY + (level - 1) 
 
 export type Window = { minX: number; maxX: number; minY: number; maxY: number };
 
-export function isMultiAt(boxes: readonly Box[], x: number, y: number, z: number): boolean {
-    return boxes.some((b) => b.z === z && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY);
+export function isMultiAt(zones: readonly MultiZone[], x: number, y: number, z: number): boolean {
+    return zones.some((b) => b.z === z && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && (!b.contains || b.contains(x, y)));
 }
 
 /**
  * The borders between multi and non-multi tiles on a plane inside the window (tiles, inclusive),
  * as runs: a horizontal run is the line at y between tiles y - 1 and y.
  */
-export function multiBorders(boxes: readonly Box[], z: number, w: Window): Segment[] {
-    const near = boxes.filter((b) => b.z === z && b.minX <= w.maxX + 1 && b.maxX >= w.minX - 1 && b.minY <= w.maxY + 1 && b.maxY >= w.minY - 1);
+export function multiBorders(zones: readonly MultiZone[], z: number, w: Window): Segment[] {
+    const near = zones.filter((b) => b.z === z && b.minX <= w.maxX + 1 && b.maxX >= w.minX - 1 && b.minY <= w.maxY + 1 && b.maxY >= w.minY - 1);
     const out: Segment[] = [];
     if (near.length === 0) return out;
     // Scan one axis along each grid line, extending a run while the two tiles beside the line differ.

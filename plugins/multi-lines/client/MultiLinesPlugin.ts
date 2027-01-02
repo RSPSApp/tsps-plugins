@@ -10,7 +10,7 @@ import { argbToRgba } from "../npcindicators/NpcIndicatorsConfig";
 import { MultiLinesConfig } from "./MultiLinesConfig";
 import { state } from "../../../network/serverConnection/state";
 import { fetchContent } from "../../../network/serverConnection/contentApi";
-import { multiBorders, wildernessLines, type Box, type Segment } from "./multiLines";
+import { multiBorders, wildernessLines, multiZone, type MultiZone, type Segment } from "./multiLines";
 
 type Rgba = [number, number, number, number];
 type Line = { points: [number, number][]; color: Rgba };
@@ -33,8 +33,8 @@ export class MultiLinesPlugin extends Plugin {
 
     readonly config: ConfigOf<typeof MultiLinesConfig>;
     private readonly overlays: WidgetOverlay[];
-    /** The server's multicombat boxes, fetched on start-up. */
-    boxes: Box[] = [];
+    /** The server's multicombat zones, fetched on start-up. */
+    zones: MultiZone[] = [];
 
     constructor(private readonly osrsClient?: OsrsClient, deps?: { configManager?: ConfigManager }) {
         super();
@@ -52,14 +52,14 @@ export class MultiLinesPlugin extends Plugin {
         const connection = state.socket;
         if (connection !== this.connection) {
             this.connection = connection;
-            this.boxes = [];
+            this.zones = [];
             this.loading = false;
             this.retryAt = 0;
         }
         if (this.loading || performance.now() < this.retryAt) return;
         this.loading = true;
         fetchContent("/api/multi-combat").then(
-            (boxes) => { if (state.socket === connection) this.boxes = boxes; },
+            (zones) => { if (state.socket === connection) this.zones = zones.map(multiZone); },
             (error) => {
                 if (state.socket !== connection) return;
                 console.warn("[multi-lines] could not load multicombat bounds", error);
@@ -95,7 +95,7 @@ export class MultiLinesPlugin extends Plugin {
         const w = { minX: p.x - RADIUS, maxX: p.x + RADIUS, minY: p.y - RADIUS, maxY: p.y + RADIUS };
         return {
             plane: p.plane,
-            multi: multiBorders(this.boxes, p.plane, w),
+            multi: multiBorders(this.zones, p.plane, w),
             wilderness: this.config.showWildernessLines() ? wildernessLines(w) : [],
         };
     }
