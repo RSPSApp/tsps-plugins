@@ -1,0 +1,609 @@
+[
+  {
+    "id": "iorwerth-hunt",
+    "name": "Iorwerth Hunt",
+    "style": "ranged",
+    "weight": 112,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Thorn Hood", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "body", "name": "Briar Jerkin", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Stag Chaps", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Yew Recurve", "slot": 3, "families": ["ranged"], "weaponType": "bow", "effects": [{ "stat": "ranged-accuracy", "value": 2 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "ranged-accuracy", "value": 4 },
+          { "stat": "melee-defence", "value": -4 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "ranged-strength", "value": 5 },
+          { "stat": "ranged-accuracy", "value": 12 },
+          { "stat": "prayer", "value": -2 }
+        ],
+        "mechanic": {
+          "kind": "critical",
+          "rank": 2,
+          "chance": 18,
+          "percent": 30,
+          "cap": 6,
+          "cooldownTicks": 8,
+          "summary": "Chance to deal extra ranged damage",
+          "lines": [
+            "18% chance per ranged hit on a monster to add 30% damage (max +6).",
+            "8-tick cooldown."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "arceuus-ossuary",
+    "name": "Arceuus Ossuary",
+    "style": "magic",
+    "weight": 112,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Ivory Cowl", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "body", "name": "Quiet Shroud", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Crypt Skirt", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "shield", "name": "Bone Grimoire", "slot": 5, "effects": [{ "stat": "magic-defence", "value": 2 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-defence", "value": 8 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 12 },
+          { "stat": "magic-damage", "value": 2 },
+          { "stat": "prayer", "value": 2 },
+          { "stat": "incoming-damage-percent", "value": -2 }
+        ],
+        "mechanic": {
+          "kind": "raise-skeleton",
+          "chance": 20,
+          "prayerCost": 2,
+          "summary": "Magic kills can raise skeletons",
+          "lines": [
+            "20% chance to raise a skeleton on a magic kill.",
+            "Non-boss monsters outside the Wilderness and instances only.",
+            "Lasts 8 ticks or 2 swings.",
+            "Each swing deals up to 2 damage."
+          ],
+          "drawbacks": ["Costs 2 Prayer per skeleton."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "rellekkan-oathguard",
+    "name": "Rellekkan Oathguard",
+    "style": "melee",
+    "weight": 124,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Walrus Helm", "slot": 0, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "body", "name": "Sealhide Coat", "slot": 4, "effects": [{ "stat": "melee-defence", "value": 2 }] },
+      { "id": "legs", "name": "Keel Greaves", "slot": 7, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Oath Axe", "slot": 3, "families": ["melee"], "effects": [{ "stat": "slash-accuracy", "value": 2 }] },
+      { "id": "shield", "name": "Driftwood Rim", "slot": 5, "effects": [{ "stat": "melee-defence", "value": 2 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "slash-accuracy", "value": 7 }
+        ]
+      },
+      {
+        "pieces": 3,
+        "effects": [
+          { "stat": "melee-defence", "value": 10 }
+        ]
+      },
+      {
+        "pieces": 5,
+        "effects": [
+          { "stat": "slash-accuracy", "value": 13 },
+          { "stat": "melee-strength", "value": 5 },
+          { "stat": "incoming-damage-percent", "value": -1 }
+        ],
+        "mechanic": {
+          "kind": "execution",
+          "rank": 2,
+          "percent": 20,
+          "threshold": 25,
+          "cap": 5,
+          "summary": "Hit wounded monsters harder",
+          "lines": [
+            "Melee hits deal 20% more damage (max +5) to monsters at 25% HP or less."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "menaphite-sun-court",
+    "name": "Menaphite Sun Court",
+    "style": "magic",
+    "weight": 124,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Sun Disc", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "body", "name": "Gilt Linen", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Silk Wrap", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Noon Rod", "slot": 3, "families": ["magic"], "effects": [{ "stat": "magic-accuracy", "value": 2 }] },
+      { "id": "amulet", "name": "Scarab Seal", "slot": 2, "effects": [{ "stat": "magic-accuracy", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 6 }
+        ]
+      },
+      {
+        "pieces": 3,
+        "effects": [
+          { "stat": "magic-damage", "value": 2 }
+        ]
+      },
+      {
+        "pieces": 5,
+        "effects": [
+          { "stat": "magic-damage", "value": 2 },
+          { "stat": "magic-accuracy", "value": 12 },
+          { "stat": "damage-percent", "value": 6 },
+          { "stat": "incoming-damage-percent", "value": 2 }
+        ],
+        "mechanic": {
+          "kind": "elemental-strike", "element": "fire",
+          "weaknessEffect": 25, "weaknessCap": 50, "cap": 5,
+          "summary": "Converts magic attacks to fire",
+          "lines": [
+            "Magic attacks deal fire damage.",
+            "Gain 25% of the target's fire weakness as a damage bonus.",
+            "Max +12.5% damage, capped at +5 per target per attack.",
+            "Bonus only on non-boss monsters outside the Wilderness and instances.",
+            "Fire spells keep their normal weakness bonus."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "sanguinesti-vigil",
+    "name": "Sanguinesti Vigil",
+    "style": "melee",
+    "weight": 145,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Bat Visor", "slot": 0, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "body", "name": "Claret Mail", "slot": 4, "effects": [{ "stat": "melee-defence", "value": 2 }] },
+      { "id": "legs", "name": "Dusk Cuisses", "slot": 7, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Blood Hook", "slot": 3, "families": ["melee"], "effects": [{ "stat": "stab-accuracy", "value": 2 }] },
+      { "id": "cape", "name": "Crimson Cloak", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Ruby Fang", "slot": 2, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "hands", "name": "Claw Gloves", "slot": 9, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "ring", "name": "Vyre Signet", "slot": 12, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "stab-accuracy", "value": 4 },
+          { "stat": "all-defence", "value": -3 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "lifesteal-bp", "value": 75 },
+          { "stat": "prayer", "value": -2 }
+        ]
+      },
+      {
+        "pieces": 6,
+        "effects": [
+          { "stat": "melee-strength", "value": 2 },
+          { "stat": "stab-accuracy", "value": 14 },
+          { "stat": "magic-defence", "value": -3 }
+        ]
+      },
+      {
+        "pieces": 8,
+        "effects": [
+          { "stat": "lifesteal-bp", "value": 125 },
+          { "stat": "melee-strength", "value": 4 },
+          { "stat": "stab-accuracy", "value": 4 },
+          { "stat": "damage-percent", "value": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "temple-knight-reliquary",
+    "name": "Temple Knight Reliquary",
+    "style": "melee",
+    "weight": 165,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Chapel Helm", "slot": 0, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "body", "name": "Ivory Plate", "slot": 4, "effects": [{ "stat": "melee-defence", "value": 2 }] },
+      { "id": "legs", "name": "Silver Cuisses", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Chapel Mace", "slot": 3, "families": ["melee"], "effects": [{ "stat": "crush-accuracy", "value": 2 }] },
+      { "id": "shield", "name": "Abbey Kite", "slot": 5, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "cape", "name": "Sun Mantle", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Votive Bead", "slot": 2, "effects": [{ "stat": "crush-accuracy", "value": 1 }] },
+      { "id": "hands", "name": "Altar Gauntlets", "slot": 9, "effects": [{ "stat": "crush-accuracy", "value": 1 }] },
+      { "id": "feet", "name": "Pilgrim Boots", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "ring", "name": "Abbey Seal", "slot": 12, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "ranged-defence", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "melee-defence", "value": 9 },
+          { "stat": "prayer", "value": 2 },
+          { "stat": "run-restore-percent", "value": -8 }
+        ]
+      },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "all-defence", "value": 9 },
+          { "stat": "prayer", "value": 2 }
+        ]
+      },
+      {
+        "pieces": 10,
+        "effects": [
+          { "stat": "incoming-damage-percent", "value": -3 },
+          { "stat": "all-defence", "value": 15 },
+          { "stat": "prayer", "value": 2 },
+          { "stat": "prayer-drain-percent", "value": -12 },
+          { "stat": "melee-strength", "value": 5 },
+          { "stat": "melee-accuracy", "value": 10 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kharidian-caravaneers",
+    "name": "Kharidian Caravaneers",
+    "style": "ranged",
+    "weight": 124,
+    "pieces": [
+      { "id": "head", "name": "Sandveil", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "body", "name": "Camelhide Jack", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Dune Chaps", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Caravan Shot", "slot": 3, "families": ["ranged"], "effects": [{ "stat": "ranged-accuracy", "value": 2 }] },
+      { "id": "feet", "name": "Oasis Treads", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "run-restore-percent", "value": 10 }
+        ]
+      },
+      {
+        "pieces": 3,
+        "effects": [
+          { "stat": "run-restore-percent", "value": 16 },
+          { "stat": "ranged-accuracy", "value": 5 }
+        ]
+      },
+      {
+        "pieces": 5,
+        "effects": [
+          { "stat": "ranged-strength", "value": 4 },
+          { "stat": "ranged-accuracy", "value": 9 },
+          { "stat": "run-restore-percent", "value": 14 },
+          { "stat": "run-drain-percent", "value": -12 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shayzien-fletchers",
+    "name": "Shayzien Fletchers",
+    "style": "ranged",
+    "weight": 100,
+    "pieces": [
+      { "id": "head", "name": "Sergeant's Hood", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "body", "name": "Watchman's Jerkin", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Patrol Chaps", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Barracks Shot", "slot": 3, "families": ["ranged"], "effects": [{ "stat": "ranged-accuracy", "value": 2 }] },
+      { "id": "hands", "name": "Fletcher's Guards", "slot": 9, "effects": [{ "stat": "ranged-accuracy", "value": 1 }] },
+      { "id": "feet", "name": "Marching Boots", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "ranged-accuracy", "value": 5 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "ranged-defence", "value": 12 },
+          { "stat": "ranged-accuracy", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 6,
+        "effects": [
+          { "stat": "ranged-strength", "value": 5 },
+          { "stat": "ranged-accuracy", "value": 9 },
+          { "stat": "ranged-defence", "value": 14 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kandarin-runecasters",
+    "name": "Kandarin Runecasters",
+    "style": "magic",
+    "weight": 100,
+    "pieces": [
+      { "id": "head", "name": "Ley Cowl", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "body", "name": "Scribe's Robe", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Runed Skirt", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Rune Carver", "slot": 3, "families": ["magic"], "effects": [{ "stat": "magic-accuracy", "value": 2 }] },
+      { "id": "hands", "name": "Seer's Wraps", "slot": 9, "effects": [{ "stat": "magic-accuracy", "value": 1 }] },
+      { "id": "feet", "name": "Ley Treads", "slot": 10, "effects": [{ "stat": "ranged-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 5 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "run-restore-percent", "value": 20 },
+          { "stat": "magic-accuracy", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 6,
+        "effects": [
+          { "stat": "magic-damage", "value": 3 },
+          { "stat": "magic-accuracy", "value": 7 },
+          { "stat": "run-restore-percent", "value": 25 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "feldip-trackers",
+    "name": "Feldip Trackers",
+    "style": "ranged",
+    "weight": 145,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Chompy Crest", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "body", "name": "Reedbound Hide", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Wader Chaps", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Featherfall", "slot": 3, "families": ["ranged"], "effects": [{ "stat": "ranged-accuracy", "value": 2 }] },
+      { "id": "cape", "name": "Marsh Cloak", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Fletched Talisman", "slot": 2, "effects": [{ "stat": "ranged-accuracy", "value": 1 }] },
+      { "id": "hands", "name": "Reed Bracers", "slot": 9, "effects": [{ "stat": "ranged-accuracy", "value": 1 }] },
+      { "id": "ring", "name": "Tracker's Band", "slot": 12, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "ranged-accuracy", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "lifesteal-bp", "value": 100 }
+        ]
+      },
+      {
+        "pieces": 6,
+        "effects": [
+          { "stat": "ranged-strength", "value": 2 },
+          { "stat": "ranged-accuracy", "value": 8 },
+          { "stat": "lifesteal-bp", "value": 50 }
+        ]
+      },
+      {
+        "pieces": 8,
+        "effects": [
+          { "stat": "ranged-strength", "value": 4 },
+          { "stat": "ranged-accuracy", "value": 8 },
+          { "stat": "lifesteal-bp", "value": 50 },
+          { "stat": "melee-defence", "value": 10 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lunar-astral-court",
+    "name": "Lunar Astral Court",
+    "style": "magic",
+    "weight": 145,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Crescent Circlet", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "body", "name": "Moonweave Robe", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Astral Skirt", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Waxing Sceptre", "slot": 3, "families": ["magic"], "effects": [{ "stat": "magic-accuracy", "value": 2 }] },
+      { "id": "cape", "name": "New Moon Shroud", "slot": 1, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Dreamer's Pendant", "slot": 2, "effects": [{ "stat": "magic-accuracy", "value": 1 }] },
+      { "id": "hands", "name": "Astral Wraps", "slot": 9, "effects": [{ "stat": "magic-accuracy", "value": 1 }] },
+      { "id": "ring", "name": "Waking Signet", "slot": 12, "effects": [{ "stat": "ranged-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "prayer", "value": 2 },
+          { "stat": "magic-defence", "value": 10 }
+        ]
+      },
+      {
+        "pieces": 6,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 6 },
+          { "stat": "magic-damage", "value": 1 },
+          { "stat": "prayer", "value": 2 }
+        ]
+      },
+      {
+        "pieces": 8,
+        "effects": [
+          { "stat": "magic-damage", "value": 3 },
+          { "stat": "magic-accuracy", "value": 8 },
+          { "stat": "magic-defence", "value": 16 },
+          { "stat": "prayer", "value": 2 }
+        ],
+        "mechanic": { "kind": "preserve-runes", "rank": 2, "chance": 15, "summary": "Chance to save combat runes", "lines": ["15% chance to save all runes when casting a damaging spell."] }
+      }
+    ]
+  },
+  {
+    "id": "keldagrim-crossbowmen",
+    "name": "Keldagrim Crossbowmen",
+    "style": "ranged",
+    "weight": 165,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Bolt Visor", "slot": 0, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "body", "name": "Riveted Jerkin", "slot": 4, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "legs", "name": "Forge Chaps", "slot": 7, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Deepforge Shot", "slot": 3, "families": ["ranged"], "weaponType": "crossbow", "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "shield", "name": "Rail Buckler", "slot": 5, "effects": [{ "stat": "magic-defence", "value": 2 }] },
+      { "id": "cape", "name": "Foundry Mantle", "slot": 1, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Steel Gauge", "slot": 2, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "hands", "name": "Cocker's Guards", "slot": 9, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "feet", "name": "Stirrup Boots", "slot": 10, "effects": [{ "stat": "magic-defence", "value": 1 }] },
+      { "id": "ring", "name": "Proofing Seal", "slot": 12, "effects": [{ "stat": "magic-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-defence", "value": 6 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "ranged-accuracy", "value": 8 }
+        ]
+      },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "ranged-strength", "value": 2 },
+          { "stat": "ranged-accuracy", "value": 4 },
+          { "stat": "melee-defence", "value": 8 }
+        ]
+      },
+      {
+        "pieces": 10,
+        "effects": [
+          { "stat": "ranged-strength", "value": 4 },
+          { "stat": "ranged-accuracy", "value": 12 },
+          { "stat": "magic-defence", "value": 12 },
+          { "stat": "incoming-damage-percent", "value": -2 },
+          { "stat": "damage-percent", "value": 2 }
+        ],
+        "mechanic": { "kind": "preserve-ammo", "rank": 2, "chance": 15, "summary": "Chance to save ammunition", "lines": ["15% chance to save ammo fired from the ammo slot."] }
+      }
+    ]
+  },
+  {
+    "id": "wizards-tower-arcanists",
+    "name": "Wizards' Tower Arcanists",
+    "style": "magic",
+    "weight": 165,
+    "power": "greater",
+    "pieces": [
+      { "id": "head", "name": "Archmage's Hood", "slot": 0, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "body", "name": "Tower Vestment", "slot": 4, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "legs", "name": "Apprentice's Hem", "slot": 7, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "weapon", "name": "Archmage's Crook", "slot": 3, "families": ["magic"], "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "shield", "name": "Binding Grimoire", "slot": 5, "effects": [{ "stat": "ranged-defence", "value": 2 }] },
+      { "id": "cape", "name": "Circle Mantle", "slot": 1, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "amulet", "name": "Tower Emblem", "slot": 2, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "hands", "name": "Lecturer's Gloves", "slot": 9, "effects": [{ "stat": "ranged-defence", "value": 1 }] },
+      { "id": "feet", "name": "Spire Treads", "slot": 10, "effects": [{ "stat": "melee-defence", "value": 1 }] },
+      { "id": "ring", "name": "Circle Seal", "slot": 12, "effects": [{ "stat": "melee-defence", "value": 1 }] }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "effects": [
+          { "stat": "magic-accuracy", "value": 4 }
+        ]
+      },
+      {
+        "pieces": 4,
+        "effects": [
+          { "stat": "ranged-defence", "value": 10 }
+        ]
+      },
+      {
+        "pieces": 7,
+        "effects": [
+          { "stat": "magic-damage", "value": 1 },
+          { "stat": "magic-accuracy", "value": 8 }
+        ]
+      },
+      {
+        "pieces": 10,
+        "effects": [
+          { "stat": "magic-damage", "value": 3 },
+          { "stat": "magic-accuracy", "value": 12 },
+          { "stat": "damage-percent", "value": 2 },
+          { "stat": "ranged-defence", "value": 16 }
+        ],
+        "mechanic": {
+          "kind": "burn",
+          "rank": 3,
+          "chance": 40,
+          "damage": 7,
+          "cooldownTicks": 18,
+          "summary": "Magic hits can burn monsters",
+          "lines": [
+            "40% chance per magic hit to burn a monster for 7 total damage.",
+            "18-tick cooldown."
+          ]
+        }
+      }
+    ]
+  }
+]

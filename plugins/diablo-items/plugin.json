@@ -1,0 +1,8 @@
+{
+    "format": 1,
+    "id": "diablo-items",
+    "name": "DiabloItems",
+    "version": "1.0.0",
+    "description": "Unlock equipment affixes, uniques and sets through A Curious Edge. Requires compatible TSPS server support and the accompanying browser client patch.",
+    "category": "@ Ghost Plugins @"
+}

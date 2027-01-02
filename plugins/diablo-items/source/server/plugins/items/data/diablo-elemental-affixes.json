@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ember-etched", "name": "Ember-etched", "type": "prefix",
+    "families": ["melee", "magic"], "weight": 40, "effects": [],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "fire", "weaknessEffect": 40, "weaknessCap": 40, "cap": 3,
+      "summary": "Deal fire damage",
+      "lines": ["Deals fire damage.",
+        "Gain 40% of the target's fire weakness as a damage bonus.",
+        "Max +16% damage, capped at +3 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "rillbound", "name": "Rillbound", "type": "prefix",
+    "families": ["melee", "ranged"], "weight": 40, "effects": [],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "water", "weaknessEffect": 40, "weaknessCap": 40, "cap": 3,
+      "summary": "Deal water damage",
+      "lines": ["Deals water damage.",
+        "Gain 40% of the target's water weakness as a damage bonus.",
+        "Max +16% damage, capped at +3 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "of-crosswinds", "name": "of Crosswinds", "type": "suffix",
+    "families": ["ranged", "magic"], "weight": 31, "power": "greater", "rareFavored": true, "effects": [],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "air", "weaknessEffect": 42, "weaknessCap": 50, "cap": 4,
+      "summary": "Deal air damage",
+      "lines": ["Deals air damage.",
+        "Gain 42% of the target's air weakness as a damage bonus.",
+        "Max +21% damage, capped at +4 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  },
+  {
+    "id": "of-flint", "name": "of Flint", "type": "suffix",
+    "families": ["melee", "ranged"], "weight": 31, "power": "greater", "rareFavored": true, "effects": [],
+    "mechanic": {
+      "kind": "elemental-strike", "element": "earth", "weaknessEffect": 42, "weaknessCap": 50, "cap": 4,
+      "summary": "Deal earth damage",
+      "lines": ["Deals earth damage.",
+        "Gain 42% of the target's earth weakness as a damage bonus.",
+        "Max +21% damage, capped at +4 per target per attack.",
+        "Bonus excludes special attacks, bosses, instances and the Wilderness."]
+    }
+  }
+]

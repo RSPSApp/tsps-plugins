@@ -1,0 +1,334 @@
+[
+  {
+    "id": "keldagrim-forged-v2",
+    "name": "Keldagrim-forged",
+    "type": "prefix",
+    "weight": 45,
+    "families": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "stat": "melee-strength",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "stat": "melee-defence",
+        "min": 1,
+        "max": 2
+      }
+    ]
+  },
+  {
+    "id": "pitted",
+    "name": "Pitted",
+    "type": "prefix",
+    "weight": 7,
+    "families": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "stat": "melee-accuracy",
+        "min": -4,
+        "max": -2
+      }
+    ]
+  },
+  {
+    "id": "goshawks",
+    "name": "Goshawk's",
+    "type": "prefix",
+    "weight": 65,
+    "families": [
+      "ranged"
+    ],
+    "effects": [
+      {
+        "stat": "ranged-accuracy",
+        "min": 3,
+        "max": 5
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 2,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "poachers",
+    "name": "Poacher's",
+    "type": "prefix",
+    "weight": 45,
+    "families": [
+      "ranged"
+    ],
+    "effects": [
+      {
+        "stat": "ranged-strength",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "stat": "ranged-defence",
+        "min": -4,
+        "max": -2
+      }
+    ]
+  },
+  {
+    "id": "moonlit",
+    "name": "Moonlit",
+    "type": "prefix",
+    "weight": 65,
+    "families": [
+      "magic"
+    ],
+    "effects": [
+      {
+        "stat": "magic-accuracy",
+        "min": 2,
+        "max": 4
+      },
+      {
+        "stat": "magic-defence",
+        "min": 2,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "cinderbound",
+    "name": "Cinderbound",
+    "type": "prefix",
+    "weight": 28,
+    "families": [
+      "magic"
+    ],
+    "effects": [
+      {
+        "stat": "magic-damage",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "min": 1,
+        "max": 2
+      }
+    ]
+  },
+  {
+    "id": "oathsworn-v2",
+    "name": "Oathsworn",
+    "type": "prefix",
+    "weight": 40,
+    "families": [
+      "armour"
+    ],
+    "effects": [
+      {
+        "stat": "melee-defence",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "prayer",
+        "min": 1,
+        "max": 1
+      }
+    ]
+  },
+  {
+    "id": "sandwarded-v2",
+    "name": "Sandwarded",
+    "type": "prefix",
+    "weight": 45,
+    "families": [
+      "armour"
+    ],
+    "effects": [
+      {
+        "stat": "ranged-defence",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "magic-defence",
+        "min": 2,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "sellsword",
+    "name": "of the Sellsword",
+    "type": "suffix",
+    "weight": 65,
+    "families": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "stat": "melee-accuracy",
+        "min": 2,
+        "max": 4
+      },
+      {
+        "stat": "melee-defence",
+        "min": 1,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "crypt-v2",
+    "name": "of the Crypt",
+    "type": "suffix",
+    "weight": 35,
+    "families": [
+      "melee"
+    ],
+    "effects": [
+      {
+        "stat": "lifesteal-bp",
+        "min": 25,
+        "max": 50
+      },
+      {
+        "stat": "melee-defence",
+        "min": 1,
+        "max": 1
+      }
+    ]
+  },
+  {
+    "id": "feldip",
+    "name": "of Feldip",
+    "type": "suffix",
+    "weight": 40,
+    "families": [
+      "ranged"
+    ],
+    "effects": [
+      {
+        "stat": "damage-percent",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "stat": "ranged-accuracy",
+        "min": -3,
+        "max": -2
+      }
+    ]
+  },
+  {
+    "id": "trail",
+    "name": "of the Trail",
+    "type": "suffix",
+    "weight": 60,
+    "families": [
+      "ranged"
+    ],
+    "effects": [
+      {
+        "stat": "run-restore-percent",
+        "min": 4,
+        "max": 7
+      },
+      {
+        "stat": "ranged-accuracy",
+        "min": 2,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "arceuus",
+    "name": "of Arceuus",
+    "type": "suffix",
+    "weight": 45,
+    "families": [
+      "magic"
+    ],
+    "effects": [
+      {
+        "stat": "lifesteal-bp",
+        "min": 25,
+        "max": 50
+      },
+      {
+        "stat": "magic-accuracy",
+        "min": 2,
+        "max": 3
+      }
+    ]
+  },
+  {
+    "id": "dissonance",
+    "name": "of Dissonance",
+    "type": "suffix",
+    "weight": 7,
+    "families": [
+      "magic"
+    ],
+    "effects": [
+      {
+        "stat": "magic-accuracy",
+        "min": -3,
+        "max": -2
+      },
+      {
+        "stat": "prayer",
+        "min": -1,
+        "max": -1
+      }
+    ]
+  },
+  {
+    "id": "rampart",
+    "rareFavored": true,
+    "name": "of the Rampart",
+    "type": "suffix",
+    "weight": 18,
+    "families": [
+      "armour"
+    ],
+    "effects": [
+      {
+        "stat": "incoming-damage-percent",
+        "min": -1,
+        "max": -1
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": -5,
+        "max": -3
+      }
+    ]
+  },
+  {
+    "id": "monastery-v2",
+    "name": "of the Monastery",
+    "type": "suffix",
+    "weight": 45,
+    "families": [
+      "armour"
+    ],
+    "effects": [
+      {
+        "stat": "prayer",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "stat": "magic-defence",
+        "min": 1,
+        "max": 2
+      }
+    ]
+  }
+]

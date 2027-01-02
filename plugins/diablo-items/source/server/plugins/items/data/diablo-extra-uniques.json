@@ -1,0 +1,792 @@
+[
+  {
+    "id": "imcando-crucible-reforged",
+    "name": "Imcando Crucible",
+    "families": [
+      "melee"
+    ],
+    "weight": 42,
+    "effects": [
+      {
+        "stat": "melee-strength",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "crush-accuracy",
+        "min": 15,
+        "max": 20
+      },
+      {
+        "stat": "damage-percent",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "magic-defence",
+        "min": -10,
+        "max": -8
+      },
+      {
+        "stat": "prayer",
+        "value": -3
+      }
+    ],
+    "power": "greater"
+  },
+  {
+    "id": "white-knights-measure-reforged",
+    "name": "White Knight's Measure",
+    "families": [
+      "melee"
+    ],
+    "weight": 75,
+    "effects": [
+      {
+        "stat": "melee-accuracy",
+        "min": 16,
+        "max": 21
+      },
+      {
+        "stat": "melee-defence",
+        "min": 10,
+        "max": 14
+      },
+      {
+        "stat": "prayer",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "magic-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "abyssal-tithe-reforged",
+    "name": "Abyssal Tithe",
+    "families": [
+      "melee"
+    ],
+    "weight": 50,
+    "effects": [
+      {
+        "stat": "lifesteal-bp",
+        "min": 175,
+        "max": 200
+      },
+      {
+        "stat": "melee-strength",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "melee-defence",
+        "min": 8,
+        "max": 12
+      },
+      {
+        "stat": "prayer",
+        "value": -4
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": 1
+      }
+    ],
+    "power": "greater"
+  },
+  {
+    "id": "rantzs-pursuit-reforged",
+    "name": "Rantz's Pursuit",
+    "families": [
+      "ranged"
+    ],
+    "weight": 72,
+    "effects": [
+      {
+        "stat": "ranged-accuracy",
+        "min": 14,
+        "max": 18
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 35,
+        "max": 45
+      },
+      {
+        "stat": "ranged-strength",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "stat": "melee-defence",
+        "min": -9,
+        "max": -7
+      }
+    ]
+  },
+  {
+    "id": "scabaras-barb-reforged",
+    "name": "Scabaras' Barb",
+    "families": [
+      "ranged"
+    ],
+    "weight": 61,
+    "effects": [
+      {
+        "stat": "ranged-strength",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 5,
+        "max": 8
+      },
+      {
+        "stat": "ranged-accuracy",
+        "min": 6,
+        "max": 10
+      },
+      {
+        "stat": "prayer",
+        "value": -3
+      }
+    ]
+  },
+  {
+    "id": "lunar-prism-reforged",
+    "name": "Lunar Prism",
+    "families": [
+      "magic"
+    ],
+    "weight": 52,
+    "effects": [
+      {
+        "stat": "magic-damage",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "magic-defence",
+        "min": 14,
+        "max": 18
+      },
+      {
+        "stat": "magic-accuracy",
+        "min": 4,
+        "max": 8
+      },
+      {
+        "stat": "melee-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "gravebound-verse-reforged",
+    "name": "Gravebound Verse",
+    "families": [
+      "magic"
+    ],
+    "weight": 70,
+    "effects": [
+      {
+        "stat": "magic-accuracy",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "prayer",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "magic-damage",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "stat": "ranged-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "tokkul-carapace",
+    "name": "Tokkul Carapace",
+    "families": [
+      "armour"
+    ],
+    "weight": 40,
+    "effects": [
+      {
+        "stat": "incoming-damage-percent",
+        "value": -3
+      },
+      {
+        "stat": "melee-defence",
+        "min": 10,
+        "max": 14
+      },
+      {
+        "stat": "all-accuracy",
+        "min": -5,
+        "max": -4
+      },
+      {
+        "stat": "prayer",
+        "value": -2
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 6,
+        "max": 8
+      }
+    ],
+    "legacyRollCount": 4,
+    "power": "greater"
+  },
+  {
+    "id": "icyene-seal",
+    "name": "Icyene Seal",
+    "families": [
+      "armour"
+    ],
+    "weight": 68,
+    "effects": [
+      {
+        "stat": "prayer",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "stat": "magic-defence",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "melee-defence",
+        "value": -6
+      },
+      {
+        "stat": "ranged-defence",
+        "min": -5,
+        "max": -4
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 10,
+        "max": 16
+      }
+    ],
+    "legacyRollCount": 4
+  },
+  {
+    "id": "chaos-offering-reforged",
+    "name": "Chaos Offering",
+    "families": [
+      "armour"
+    ],
+    "weight": 43,
+    "effects": [
+      {
+        "stat": "damage-percent",
+        "value": 3
+      },
+      {
+        "stat": "prayer",
+        "value": 2
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": 3
+      },
+      {
+        "stat": "all-defence",
+        "min": -7,
+        "max": -5
+      }
+    ],
+    "power": "greater"
+  },
+  {
+    "id": "veracs-verdict",
+    "name": "Verac's Verdict",
+    "families": [
+      "melee"
+    ],
+    "weight": 60,
+    "effects": [
+      {
+        "stat": "crush-accuracy",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "melee-strength",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "prayer",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "ranged-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "brimhaven-reaver",
+    "name": "Brimhaven Reaver",
+    "families": [
+      "melee"
+    ],
+    "weight": 72,
+    "effects": [
+      {
+        "stat": "slash-accuracy",
+        "min": 14,
+        "max": 18
+      },
+      {
+        "stat": "melee-strength",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 30,
+        "max": 40
+      },
+      {
+        "stat": "melee-defence",
+        "min": -8,
+        "max": -6
+      }
+    ]
+  },
+  {
+    "id": "keris-vow",
+    "name": "Keris Vow",
+    "families": [
+      "melee"
+    ],
+    "weight": 54,
+    "effects": [
+      {
+        "stat": "stab-accuracy",
+        "min": 15,
+        "max": 20
+      },
+      {
+        "stat": "damage-percent",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "prayer",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "id": "thorvalds-trial",
+    "name": "Thorvald's Trial",
+    "families": [
+      "melee"
+    ],
+    "weight": 55,
+    "effects": [
+      {
+        "stat": "melee-strength",
+        "value": 6
+      },
+      {
+        "stat": "melee-defence",
+        "min": 8,
+        "max": 12
+      },
+      {
+        "stat": "lifesteal-bp",
+        "min": 75,
+        "max": 125
+      },
+      {
+        "stat": "magic-defence",
+        "min": -12,
+        "max": -10
+      }
+    ]
+  },
+  {
+    "id": "armadyls-pinion",
+    "name": "Armadyl's Pinion",
+    "families": [
+      "ranged"
+    ],
+    "weight": 65,
+    "effects": [
+      {
+        "stat": "ranged-accuracy",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "prayer",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "ranged-strength",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "melee-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "iorwerths-longshot",
+    "name": "Iorwerth's Longshot",
+    "families": [
+      "ranged"
+    ],
+    "weight": 46,
+    "effects": [
+      {
+        "stat": "damage-percent",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "stat": "ranged-accuracy",
+        "min": 10,
+        "max": 14
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 6,
+        "max": 9
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": 2
+      }
+    ],
+    "power": "greater"
+  },
+  {
+    "id": "vyre-hunters-reach",
+    "name": "Vyre Hunter's Reach",
+    "families": [
+      "ranged"
+    ],
+    "weight": 57,
+    "effects": [
+      {
+        "stat": "ranged-accuracy",
+        "min": 12,
+        "max": 16
+      },
+      {
+        "stat": "lifesteal-bp",
+        "min": 140,
+        "max": 175
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 12,
+        "max": 20
+      },
+      {
+        "stat": "magic-defence",
+        "min": -10,
+        "max": -8
+      }
+    ]
+  },
+  {
+    "id": "fossil-shore-prowler",
+    "name": "Fossil Shore Prowler",
+    "families": [
+      "ranged"
+    ],
+    "weight": 69,
+    "effects": [
+      {
+        "stat": "ranged-strength",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 30,
+        "max": 40
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 12,
+        "max": 16
+      },
+      {
+        "stat": "prayer",
+        "value": -3
+      }
+    ]
+  },
+  {
+    "id": "senntisten-malediction",
+    "name": "Malediction of Senntisten",
+    "families": [
+      "magic"
+    ],
+    "weight": 34,
+    "effects": [
+      {
+        "stat": "magic-damage",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "damage-percent",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "magic-accuracy",
+        "min": 8,
+        "max": 12
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "prayer",
+        "value": -3
+      }
+    ],
+    "power": "greater"
+  },
+  {
+    "id": "arceuus-vigil",
+    "name": "Arceuus Vigil",
+    "families": [
+      "magic"
+    ],
+    "weight": 57,
+    "effects": [
+      {
+        "stat": "magic-accuracy",
+        "min": 15,
+        "max": 19
+      },
+      {
+        "stat": "lifesteal-bp",
+        "min": 125,
+        "max": 160
+      },
+      {
+        "stat": "melee-defence",
+        "min": 10,
+        "max": 14
+      },
+      {
+        "stat": "magic-defence",
+        "min": -8,
+        "max": -6
+      }
+    ]
+  },
+  {
+    "id": "ahrims-cinders",
+    "name": "Ahrim's Cinders",
+    "families": [
+      "magic"
+    ],
+    "weight": 66,
+    "effects": [
+      {
+        "stat": "magic-damage",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 14,
+        "max": 18
+      },
+      {
+        "stat": "magic-accuracy",
+        "min": 8,
+        "max": 10
+      },
+      {
+        "stat": "prayer",
+        "value": -2
+      }
+    ]
+  },
+  {
+    "id": "dorgesh-kaan-waylight",
+    "name": "Dorgesh-Kaan Waylight",
+    "families": [
+      "magic"
+    ],
+    "weight": 70,
+    "effects": [
+      {
+        "stat": "magic-accuracy",
+        "min": 9,
+        "max": 13
+      },
+      {
+        "stat": "run-restore-percent",
+        "min": 35,
+        "max": 45
+      },
+      {
+        "stat": "prayer",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "stat": "melee-defence",
+        "min": -8,
+        "max": -6
+      }
+    ]
+  },
+  {
+    "id": "justiciars-vigil",
+    "name": "Justiciar's Vigil",
+    "families": [
+      "armour"
+    ],
+    "weight": 47,
+    "effects": [
+      {
+        "stat": "melee-defence",
+        "min": 22,
+        "max": 26
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": -1
+      },
+      {
+        "stat": "all-accuracy",
+        "min": -4,
+        "max": -3
+      },
+      {
+        "stat": "magic-defence",
+        "min": -7,
+        "max": -5
+      }
+    ]
+  },
+  {
+    "id": "elidinis-tear",
+    "name": "Elidinis' Tear",
+    "families": [
+      "armour"
+    ],
+    "weight": 69,
+    "effects": [
+      {
+        "stat": "run-restore-percent",
+        "min": 24,
+        "max": 30
+      },
+      {
+        "stat": "prayer",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "stat": "ranged-defence",
+        "min": 13,
+        "max": 16
+      },
+      {
+        "stat": "melee-defence",
+        "min": -8,
+        "max": -6
+      }
+    ]
+  },
+  {
+    "id": "dragonkin-scale",
+    "name": "Dragonkin Scale",
+    "families": [
+      "armour"
+    ],
+    "weight": 55,
+    "effects": [
+      {
+        "stat": "ranged-defence",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "magic-defence",
+        "min": 18,
+        "max": 22
+      },
+      {
+        "stat": "melee-defence",
+        "min": 2,
+        "max": 5
+      },
+      {
+        "stat": "prayer",
+        "min": -4,
+        "max": -3
+      }
+    ]
+  },
+  {
+    "id": "varlamore-sunstone-v2",
+    "name": "Varlamore Sunstone",
+    "families": [
+      "armour"
+    ],
+    "weight": 32,
+    "effects": [
+      {
+        "stat": "all-accuracy",
+        "min": 9,
+        "max": 11
+      },
+      {
+        "stat": "prayer",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "stat": "incoming-damage-percent",
+        "value": 2
+      }
+    ]
+  }
+]
