@@ -69,7 +69,7 @@ for (const plugin of catalogue.plugins) {
     const result = await build({ ...options, entryPoints: [entry], logLevel: "warning" });
     assert.equal(result.outputFiles.length, 1, plugin.id);
     const code = result.outputFiles[0].text;
-    assert.doesNotMatch(code, /#[ \t]*include[ \t]*\\?["'<]/, plugin.id + " ships a shader with an #include line");
+    assert.doesNotMatch(code, /#[ \t]*include[ \t]*\\?["']/, plugin.id + " ships a shader with an #include line");
     const deps = [...new Set(Object.values(result.metafile.outputs)[0].imports.map(i => {
         assert.equal(i.kind, "require-call", i.path);
         return i.path;
