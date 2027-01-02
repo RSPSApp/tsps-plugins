@@ -25,11 +25,16 @@ const shared = new Set(["attacktimer/attackTimerState",
     "shortestpath/pathfinder/WorkerSearchBackend", "osrstranslate/workerLoadFiles",
     "puzzlesolver/solver/PuzzleSolveBackend", "hd/HdWireframe", "shaderfx/ShaderFxState"]);
 const api = new Set();
+function shaderSource(file) {
+    // A path outside the plugins is one of the client's own shaders.
+    const path = existsSync(file) ? file : join(client, relative(scratch, file));
+    return readFileSync(path, "utf8").replace(/^#include "([^"]+)";?/gm, (_, include) => shaderSource(resolve(dirname(file), include)));
+}
 const options = {
     absWorkingDir: client, nodePaths: [join(client, "node_modules")], tsconfig: join(client, "tsconfig.json"), platform: "browser", target: "es2020", format: "cjs", bundle: true,
     supported: { "dynamic-import": false }, jsx: "automatic", minify: true, write: false, metafile: true, logLevel: "silent",
     define: { "process.env.NODE_ENV": '"production"', "process.env.PUBLIC_URL": "pluginBase" },
-    loader: { ".png": "dataurl", ".jpg": "dataurl", ".webp": "dataurl", ".glsl": "text" },
+    loader: { ".png": "dataurl", ".jpg": "dataurl", ".webp": "dataurl" },
     plugins: [{ name: "client-api", setup(ctx) {
         ctx.onResolve({filter: /.*/}, ({path, resolveDir, kind, pluginData}) => {
             if (pluginData === "host" || resolveDir.startsWith(client + "/") || kind === "entry-point" || resolveDir.includes("/node_modules/")) return;
@@ -49,6 +54,8 @@ const options = {
             api.add(path);
             return { path, external: true };
         });
+        // The client's webpack loader inlines a shader's #include lines; esbuild would leave them in the text.
+        ctx.onLoad({filter: /\.glsl$/}, ({path}) => ({ loader: "text", contents: shaderSource(path) }));
         ctx.onLoad({filter: /\.css$/}, ({path}) => ({
             loader: "js",
             contents: `if(typeof document!=="undefined"){const style=document.createElement("style");style.textContent=${JSON.stringify(readFileSync(path,"utf8"))};document.head.append(style);}`,
@@ -62,6 +69,7 @@ for (const plugin of catalogue.plugins) {
     const result = await build({ ...options, entryPoints: [entry], logLevel: "warning" });
     assert.equal(result.outputFiles.length, 1, plugin.id);
     const code = result.outputFiles[0].text;
+    assert.doesNotMatch(code, /#[ \t]*include[ \t]*\\?["'<]/, plugin.id + " ships a shader with an #include line");
     const deps = [...new Set(Object.values(result.metafile.outputs)[0].imports.map(i => {
         assert.equal(i.kind, "require-call", i.path);
         return i.path;
