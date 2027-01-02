@@ -141,6 +141,18 @@
             }
         },
         {
+            "id": "chunk-shade",
+            "name": "Chunk Shade",
+            "author": "Chunk Locker",
+            "version": "1.0.0",
+            "description": "Grays out the parts of the world you have not unlocked on worlds running Chunk Locker.",
+            "server": false,
+            "client": {
+                "mode": "standalone",
+                "version": "1.0.0"
+            }
+        },
+        {
             "id": "clue-scroll",
             "name": "Clue Scroll",
             "author": "TSPS",

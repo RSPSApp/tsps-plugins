@@ -1,0 +1,16 @@
+{
+  "id": "chunk-shade",
+  "name": "Chunk Shade",
+  "version": "1.0.0",
+  "author": "Chunk Locker",
+  "description": "Grays out the parts of the world you have not unlocked on worlds running Chunk Locker.",
+  "client": {
+    "mode": "standalone",
+    "entry": "ChunkShadePlugin",
+    "configKey": "chunkshadeplugin",
+    "keywords": ["chunk", "locked", "region", "locker", "gray", "area", "map", "square"],
+    "tags": ["Graphics"],
+    "hasConfig": true,
+    "icon": false
+  }
+}
