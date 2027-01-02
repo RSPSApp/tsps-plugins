@@ -323,15 +323,6 @@
             }
         },
         {
-            "id": "ghost-mounts",
-            "name": "Ghost Mounts",
-            "author": "GhostScape",
-            "version": "2.0.6",
-            "description": "Ride and fly with whistle-summoned companions, travel between destinations, and edit mounts and flight zones in Mount Studio. Requires matching TSPS server APIs and the companion client patch.",
-            "category": "Pets and mounts",
-            "server": true
-        },
-        {
             "id": "global-broadcasts",
             "name": "GlobalBroadcasts",
             "author": "noel_",

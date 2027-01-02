@@ -1,8 +1,4 @@
 {
-  "ghost-mounts": {
-    "reason": "The source is in source/, but its build.mjs also packs Mount Studio, which the repository's bundler cannot do. It needs a TSPS checkout, and its compressed parts can differ between Node.js versions.",
-    "sha256": "8fd7293fbd958539e59d378b79ef0344aab3f402237dd031372329fc9ab5e9e6"
-  },
   "tsps-autoskill": {
     "reason": "The source is not in this repository yet.",
     "sha256": "3b5b985dea84173fd7ca9c0bda6c888016158ab3524bcb28f16f01600b8be6cc"
