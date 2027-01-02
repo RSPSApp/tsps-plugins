@@ -41,6 +41,8 @@ Keep [tsps](https://github.com/RSPSApp/tsps) and `tsps-plugins` side by side. In
 | --- | --- |
 | `yarn start` | `yarn plugin:dev frost-king` |
 
+The preview builds and loads the server ZIP automatically. You can skip `plugin:build` and the manual install.
+
 Open the localhost URL printed by TSPS. Save a change to rebuild. Client previews refresh the browser. A changed server ZIP restarts the local world and disconnects players. A failed build leaves the last good preview running.
 
 Use one watcher per checkout. Install dependencies separately and leave the plugin you’re editing uninstalled. **Ctrl+C** ends the preview.
@@ -57,6 +59,16 @@ To skip the wizard and create a paired plugin without assets, run `yarn plugin:n
 </details>
 
 ## Publish a plugin
+
+Sign in with [GitHub CLI](https://cli.github.com/) using `gh auth login`. Start from an up-to-date `main`, keep only your plugin changes in the checkout and bump `plugin.json`’s version for an existing release.
+
+```sh
+yarn plugin:submit frost-king
+```
+
+This regenerates both listings, runs `plugin:check`, creates a submission branch, commits the plugin folder and listings, pushes and opens a public pull request. Review all new files in the plugin folder first. If you lack write access, the command creates or uses your GitHub fork. Run it again on the same branch to update the PR. GitHub Actions publishes after merge. No ZIP upload is needed.
+
+To submit manually instead, follow these steps.
 
 1. Update the version in `plugin.json` for changes to an existing release.
 2. Run `yarn plugin:catalogue` to refresh the listings, then `yarn plugin:check` to validate the Hub.

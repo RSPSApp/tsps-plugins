@@ -3,10 +3,11 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, realpathSync, mkdtempSync, rmSync } from "node:fs";
-import { resolve, relative, dirname, join } from "node:path";
+import { resolve, relative, dirname, join, isAbsolute, basename, sep } from "node:path";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import "./check.mjs";
+import { modulePath } from "./module-path.mjs";
 
 const client = resolve(process.argv[2]);
 const out = resolve(process.argv[3] ?? join(client, ".plugin-preview"));
@@ -17,7 +18,7 @@ const catalogue = JSON.parse(readFileSync("catalogue.json"));
 const scratch = mkdtempSync(join(realpathSync(tmpdir()), "plugin-build-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 const root = join(scratch, "game/plugins");
-cpSync("plugins", root, { recursive: true, filter: file => !file.endsWith("/tests") });
+cpSync("plugins", root, { recursive: true, filter: file => basename(file) !== "tests" });
 cpSync("shared", root, { recursive: true });
 cpSync("catalogue.json", join(root, "hub-catalogue.json"));
 const entries = new Map(catalogue.plugins.map(p => [join(root, p.directory, p.entry), p.id]));
@@ -37,15 +38,15 @@ const options = {
     loader: { ".png": "dataurl", ".jpg": "dataurl", ".webp": "dataurl" },
     plugins: [{ name: "client-api", setup(ctx) {
         ctx.onResolve({filter: /.*/}, ({path, resolveDir, kind, pluginData}) => {
-            if (pluginData === "host" || resolveDir.startsWith(client + "/") || kind === "entry-point" || resolveDir.includes("/node_modules/")) return;
+            if (pluginData === "host" || resolveDir.startsWith(client + sep) || kind === "entry-point" || resolveDir.split(sep).includes("node_modules")) return;
             if (path.startsWith("@runelite/")) path = join(scratch, path.slice(1));
-            if (path.startsWith(".") || path.startsWith("/")) {
+            if (path.startsWith(".") || isAbsolute(path)) {
                 const file = resolve(resolveDir, path);
-                const local = relative(root, file);
+                const local = modulePath(relative(root, file));
                 if (entries.has(file) && !resolveDir.startsWith(dirname(file))) return { path: "plugin:" + entries.get(file), external: true };
                 if (!local.startsWith("../") && !shared.has(local) &&
                     (existsSync(join(root, local.split("/")[0])) || local === "hub-catalogue.json")) return;
-                path = relative(scratch, file);
+                path = modulePath(relative(scratch, file));
                 if (path.startsWith("runelite/api/gameval/") || path.endsWith(".json")) {
                     return ctx.resolve(resolve(client, path), { kind, resolveDir: client, pluginData: "host" });
                 }
