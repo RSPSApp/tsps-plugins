@@ -327,6 +327,7 @@ const reveal = (player, won) => later(2, () => {
 });
 const supply = (player) => { for (const [item, amount] of SUPPLIES) give(player, item, amount); };
 /** Bandages take one place each; the runes and the orb one place for all. */
-const SUPPLY_SLOTS = SUPPLIES.reduce((sum, [item, amount]) => sum + (item === "bandages" ? amount : 1), 0);
+/** Room for the supplies, and one space more for the stone of whoever is hunted. */
+const SUPPLY_SLOTS = 1 + SUPPLIES.reduce((sum, [item, amount]) => sum + (item === "bandages" ? amount : 1), 0);
 
 module.exports = { Match, MATCH_ITEMS, SUPPLY_SLOTS, fighters, matches, sideOf, supply, cleanUp, holdsStone, message, listen: (work) => { onEnd = work; } };

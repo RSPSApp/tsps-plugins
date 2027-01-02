@@ -36,7 +36,7 @@ function join(player) {
   if (waiting.size + matches.size * 2 >= QUEUE.most) return "The arena is full at the moment. Try again shortly.";
   const item = forbidden(player);
   if (item) return `You can't take ${item.getDefinition().getName().toLowerCase()} into the arena.`;
-  if (player.getInventory().getFreeSlots() < SUPPLY_SLOTS) return `You need ${SUPPLY_SLOTS} free inventory spaces for your match supplies.`;
+  if (player.getInventory().getFreeSlots() < SUPPLY_SLOTS) return `You need ${SUPPLY_SLOTS} free inventory spaces for your match supplies and the stone.`;
   player.getMovementQueue().reset();
   player.moveTo(tile(WAITING.arrive));
   supply(player);

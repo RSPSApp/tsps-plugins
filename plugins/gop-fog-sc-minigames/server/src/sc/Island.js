@@ -391,6 +391,8 @@ class Game {
     if (!member) return;
     this.members.delete(player);
     this.home(member, stay);
+    // Gone in the moments between the end and the way home, as by logging out: the points are theirs all the same.
+    if (this.over) this.pay?.(member);
     if (betray && !this.over) {
       player.setAttribute("sc_betrayed", Date.now() + CLOCK.left * 600);
       // A team of which nobody is left can't win: the other one does, whatever the scores are.
@@ -416,7 +418,7 @@ class Game {
   end(winner = Rules.winner(this.scores)) {
     if (this.over) return;
     this.over = true;
-    const show = onEnd(this, winner);
+    const show = this.pay = onEnd(this, winner);
     const stayed = [...this.members.values()];
     for (const { player } of stayed) { player.getCombat().reset(); player.getMovementQueue().reset().setBlockMovement(true); }
     later(CLOCK.end, () => {

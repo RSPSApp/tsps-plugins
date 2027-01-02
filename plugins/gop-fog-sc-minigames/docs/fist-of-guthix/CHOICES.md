@@ -14,7 +14,7 @@ In 2008 the way in was in level 7 Wilderness, and from 1 February 2011 in the Ga
 - Fiara stands in the bay in the north-east, beside the passageway. That is the alcove of 2008: Void and 2009scape both have them at `1714,5602`, with the passageway at `1719,5598`.
 - The passageway is in the eastern wall, as in 2008. It is made of two pieces of Old School's own cave wall with the mouth of 2008 in it.
 
-**The waiting room** is the hall of 2008 (map square 25, 87), 50 by 35 tiles, with its benches, punchbags and the entrance that nobody can open. It is a place of its own, on a square that Old School's map doesn't use. Everyone waits in the same hall; only the arena is made anew for each round.
+**The waiting room** is the hall of 2008 (map square 25, 87), 50 by 35 tiles, with its benches, punchbags and the entrance that nobody can open. It is a place of its own, on a square that Old School's map doesn't use. Everyone waits in the same hall, and all matches share the one arena.
 
 The arena lies on unused squares of Old School's map, from `1152,5248`.
 

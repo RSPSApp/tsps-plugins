@@ -123,7 +123,7 @@ const tasks = [
       if (!way) return walk(ctx, LOBBY.return, { ticks: 40 });
       if (await click(ctx, way, "Go-through", () => inBox(me(ctx), WAITING) || sdk.client.read.getDialog(), 25) && inBox(me(ctx), WAITING)) return;
       state.refused = (state.refused ?? 0) + 1;
-      if (state.refused >= 5) throw new Error("Fist of Guthix doesn't let it in: no food, potions or runes, and 8 free places in the pack");
+      if (state.refused >= 5) throw new Error("Fist of Guthix doesn't let it in: no food, potions or runes, and 9 free places in the pack");
       state.met = false;
       await wait(ctx, 5);
     },

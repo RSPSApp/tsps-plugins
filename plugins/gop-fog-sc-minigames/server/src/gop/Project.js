@@ -113,6 +113,8 @@ class Project {
   closePortal() {
     if (this.portal) api().removeNpc(this.portal);
     this.portal = null;
+    // Who has gone elsewhere meanwhile has left the project, and is not fetched back.
+    for (const member of this.players) this.watch(member);
     for (const member of this.players) if (!member.arrived && !member.travelling) {
       message(member.player, "You are pulled through the portal.");
       member.player.getPacketSender().sendInterfaceRemoval();
@@ -149,7 +151,7 @@ class Project {
   watch(member) {
     const { player } = member;
     if (!members.has(player)) return;
-    if (member.arrived && !member.travelling && !this.holds(at(player)) && !this.portalStillOpen(member)) return leave(player, { back: false });
+    if (this.started && !member.travelling && !this.stillThere(member)) return leave(player, { back: false });
     if (!this.inRound || (this.clock - CLOCK.roundStart) % ACTIVITY.every) return;
     member.activity = Math.max(0, member.activity - ACTIVITY.drain);
     if (member.activity === 0) {
@@ -162,8 +164,11 @@ class Project {
       message(player, "<col=ff0000>Warning: Your activity bar is getting low! Help out with the project to refill it!");
     }
   }
-  /** Between two altars a player stands in the temple before, until they take the portal. */
-  portalStillOpen(member) { return !member.arrived; }
+  /** In this round's temple once through the portal; until then where it is open: the guild at first, later the temple before. */
+  stillThere(member) {
+    const place = at(member.player);
+    return member.arrived ? this.holds(place) : this.altar === 0 ? inGuild(place) : this.owns(place);
+  }
   active(member, amount) { member.activity = Math.min(ACTIVITY.most, member.activity + amount); }
 
   addOrb(team) {

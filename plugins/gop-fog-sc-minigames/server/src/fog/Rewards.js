@@ -106,16 +106,32 @@ const canRecharge = (itemId) => broken.has(itemId) || pieces.has(itemId);
 const canEmpty = (itemId) => gauntlets.has(itemId) || pieces.get(itemId)?.stage < 5;
 
 /** Casting: the runes of a cast are known just before they are taken. */
-const costs = new WeakMap();
+const costs = new WeakMap(), owed = new WeakMap();
 function saveRunes(event) {
   const { player, offensive, saved } = event;
   if (!offensive || !player?.isPlayer?.()) return;
   if (wearsSet(player, "druidic-mage")) useSet(player);
   const set = ["battle", "combat"].find((one) => wearsSet(player, one)), runes = (costs.get(player) ?? []).filter((item) => SUPPLIED.includes(item.getId()));
+  owed.delete(player);
   if (saved || !set || !runes.length || Math.random() >= SETS[set]) return;
-  // Put back what the cast is about to take.
-  for (const item of runes) player.getInventory().add(new (core().Item)(item.getId(), item.getAmount()), true);
-  useSet(player);
+  owed.set(player, runes.map((item) => [item.getId(), item.getAmount()]));
+}
+/**
+ * Once the runes are taken, from the pack or a rune pouch, what the robes saved goes into the pack. Before that the pack could not
+ * tell a pouch's runes apart: the pouch would still be emptied. Without room for them nothing is saved, and no charge used.
+ */
+function giveRunes({ player }) {
+  const runes = owed.get(player);
+  if (!runes) return;
+  owed.delete(player);
+  const pack = player.getInventory();
+  let given = 0;
+  for (const [itemId, amount] of runes) {
+    if (!pack.getAmount(itemId) && !pack.getFreeSlots()) continue;
+    pack.add(new (core().Item)(itemId, amount), true);
+    given++;
+  }
+  if (given) useSet(player);
 }
 function betterBind(event) {
   const attacker = event.attacker?.isPlayer?.() ? event.attacker : null;
@@ -193,6 +209,7 @@ function start() {
 
   server.onCustomEvent("magic:spell-cost", ({ player, items }) => costs.set(player, [...items]));
   server.onCustomEvent("magic:rune-saving", saveRunes);
+  server.onCustomEvent("magic:cast-committed", giveRunes);
   server.onCombatHitRoll(betterBind);
   server.onCombatHitResolved(fought);
   server.onCustomEvent("player:death-dangerous", died);
@@ -211,4 +228,4 @@ function start() {
   });
 }
 
-module.exports = { start, open: (player) => open(player), stock, buy, use, repairs, recharge, empty, canRecharge, canEmpty, STAGES, USED, WORN, GLOVES, GAUNTLETS, _test: { saveRunes, herbs, caught, crafted, died, fought } };
+module.exports = { start, open: (player) => open(player), stock, buy, use, repairs, recharge, empty, canRecharge, canEmpty, STAGES, USED, WORN, GLOVES, GAUNTLETS, _test: { saveRunes, giveRunes, herbs, caught, crafted, died, fought } };
