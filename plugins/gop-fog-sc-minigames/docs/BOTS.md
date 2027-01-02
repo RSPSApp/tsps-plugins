@@ -25,33 +25,35 @@ A world says which bots may log in with the setting `Bots:allowedActivities`. Th
 Go to the guild, the waiting room or a pen. The bots come in by the same ways as you. The game asks once: *Yes, add bots* or *No, players only*. The bots leave when no player is there.
 
 - The setting `GopFogScMinigames:bots` turns the question off.
-- Administrators can change the numbers, or run a plan, in `::bots`. Changes stay: the plugin only saves plans that the server doesn't have yet.
+- Administrators can change the numbers, or run a plan, in `::bots`. Changes stay: the plugin only saves plans that the server doesn't have yet. After an update of this plugin, delete its plans there to get the new ones.
 - `BOT_PLANS_RUN` and `DISABLE_PLAYER_BOTS` work as for other plans.
 
 ## Who they are
 
-No two in a team are alike. Each has gear, levels and ways of their own, and the server gives every bot its own face, hair and clothes.
+No two in a team are alike. Each is a row of the game's plan with a name, levels, gear and ways of its own, and the server gives every bot its own face, hair and clothes. A bot is called after its row and a number (`PkTom 3627`). Levels and gear are the row's `setup`, so they can be changed in `::bots`.
 
 **Fist of Guthix.** All about equally strong, as anyone may meet anyone. *Bold* ones stay in the middle, hit with their special attack at once and heal late. *Careful* ones run early, pray against the hunter's weapon and keep the special attack for a quarry that is hurt.
 
 | Name | Fights with | Wears | Temper |
 | --- | --- | --- | --- |
-| Whip | Abyssal whip, rune defender | Neitiznot, fighter torso, dragon | Bold |
-| Ranger | Magic shortbow | Black dragonhide, Robin Hood hat | Careful |
-| Druid | Fire Wave | Druidic mage robes of this game, Guthix cape | Careful |
-| Dharok | Greataxe | Dharok's | Bold |
-| Scimmy | Dragon scimitar | Rune, berserker shield of this game | Steady |
-| Bolty | Rune crossbow | Dragonhide, spikeshield of this game | Steady |
-| Ahrim | Water Wave | Ahrim's, Saradomin cape | Careful |
-| Viking | Dragon battleaxe | Berserker helm, fighter torso | Bold |
-| Verac | Flail | Verac's | Steady |
-| Granite | Granite maul | Granite | Bold |
-| Karil | Karil's crossbow | Karil's | Careful |
-| Battlemage | Earth Wave, ancient staff | Battle robes of this game | Steady |
+| PkTom | Abyssal whip, rune defender | Neitiznot, fighter torso, dragon | Bold |
+| AfkFish | Magic shortbow | Black dragonhide, Robin Hood hat | Careful |
+| MageMo | Fire Wave | Splitbark, Guthix cape | Careful |
+| Sharky | Greataxe | Dharok's | Bold |
+| WildyWim | Dragon scimitar | Rune, kiteshield | Steady |
+| Anchor | Rune crossbow | Dragonhide, kiteshield | Steady |
+| Oakley | Water Wave | Ahrim's, Saradomin cape | Careful |
+| Zammy | Dragon battleaxe | Berserker helm, fighter torso | Bold |
+| NoobSlay | Flail | Verac's | Steady |
+| KingKev | Granite maul | Granite | Bold |
+| YewJen | Karil's crossbow | Karil's | Careful |
+| Ryan | Earth Wave, ancient staff | Infinity robes | Steady |
 
-**The Great Orb Project.** Level 52 to 99 Runecraft, and a robe of another kind in each team. The **Apprentice** nearly only pulls orbs, the **Keeper** keeps the others' orbs away half of the time, the **Crafter** in the robes of this game does a bit of both. An administrator can add the **Master**, with the cape of level 99, and the **Ghost**.
+**The Great Orb Project.** Level 52 and up Runecraft, and a robe of another kind in each team. The apprentices (Larry, Ness) nearly only pull orbs, the keepers (SaraSam, Gwen) keep the others' orbs away half of the time, and RuneRavi and MonkFinn do a bit of both. An administrator can add MaxSoon and TrimPls, with the cape of level 99, and Vicky and Nora.
 
-**Stealing Creation.** Nobody brings anything, so here the levels differ. The **Miner**, **Trapper**, **Lumber** and **Angler** are masters of one skill and go first for its clay. The **Blade** makes a scimitar and plate, the **Archer** a bow, arrows and leather, and they go hunting for the other team.
+**Stealing Creation.** Nobody brings anything, so here the levels differ. Mithril and Moe (mining), Hugo and Pepper (hunting), Willow and Wes (trees) and Lotte and Tess (fishing) are masters of one skill and go first for its clay. BronzeBo and DdsDee make a scimitar and plate, Ava and Liz a bow, arrows and leather, and they go hunting for the other team.
+
+Bots wear only items of the base game: this plugin's own may change number with what else is installed, so a saved plan can't name them.
 
 To change them, see `server/src/bots/Characters.js`, or edit the rows of a plan in `::bots`.
 
@@ -65,4 +67,4 @@ To change them, see `server/src/bots/Characters.js`, or edit the rows of a plan 
 
 How well they play was decided by this plugin; it follows no source.
 
-The files are in `server/src/bots/`. The server has no event for a plugin that brings plans, so `Bots.js` saves them with `bots:control` at startup. A plan finds only the server's own items by name, so a bot's setup lists this plugin's items in an attribute, and the plugin puts them on.
+The files are in `server/src/bots/`. The server has no event for a plugin that brings plans, so `Bots.js` saves them with `bots:control` at startup.

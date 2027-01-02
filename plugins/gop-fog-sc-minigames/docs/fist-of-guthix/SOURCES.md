@@ -54,6 +54,8 @@ All changes that the wiki lists up to 20 November 2012.
 
 Which animation belongs to which effect was read from cache 758 and from J, which agree: animation 9012 holds the tele-orb (item 12855), and the lengths of the pairs match.
 
+The stance of someone who holds the stone is animations 8997 to 9004 of cache 758 (stand, turn, walk and run), as the item settings of [2009scape](https://gitlab.com/2009scape/2009scape) name them. The plugin sets them while the stone is worn and takes them off after.
+
 | | Out | In |
 | --- | --- | --- |
 | Tele-orb | Animation 9012, effect 1589 | 9013, 1590 |

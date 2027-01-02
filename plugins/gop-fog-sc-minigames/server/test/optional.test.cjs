@@ -88,20 +88,11 @@ test("every plan runs a script of this plugin, with parameters that it has, unde
   }
 });
 
-test("a bot wears this plugin's own items by their names, once", () => {
-  const { api } = server(), attributes = new Map();
-  let worn = 0;
-  api.core = { Item: class { constructor(itemId, amount) { Object.assign(this, { itemId, amount }); } }, ItemDefinition: { forId: (itemId) => ({ getEquipmentType: () => ({ getSlot: () => itemId }) }) } };
-  Bots.register(api);
-  const player = { getAttribute: (key) => attributes.get(key), setAttribute: (key, value) => attributes.set(key, value), getEquipment: () => ({ setItem: () => { worn++; }, refreshItems() {} }) };
-  const setups = Plans.GAMES.flatMap(({ rows }) => rows).map(({ setup }) => setup).filter(Array.isArray);
-  assert.ok(setups.some(([{ attributes: given }]) => given[Plans.WEARS].length));
-  for (const [{ attributes: given }] of setups) {
-    attributes.set(Plans.WEARS, given[Plans.WEARS]);
-    worn = 0;
-    api.emitCustomEvent("quest:setup-equipment", { player });
-    assert.equal(worn, given[Plans.WEARS].length);
-    assert.equal(attributes.get(Plans.WEARS), null);
+test("what a bot starts with is all in its plan, by names that a server knows without this plugin", () => {
+  server();
+  for (const plan of Plans.ALL) for (const { setup } of plan.rows) {
+    assert.ok(!Array.isArray(setup) && !setup.attributes?.["gop-fog-sc-minigames:wears"], plan.id);
+    for (const item of setup.equipment ?? []) assert.ok(!String([].concat(item)[0]).includes(":"), `${plan.id}: ${item}`);
   }
 });
 

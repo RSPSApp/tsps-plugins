@@ -5,24 +5,10 @@
 
 const CONFIG = "GopFogScMinigames:bots", ALLOWED = "Bots:allowedActivities";
 
-
 function register(api) {
   // The scripts read the names of this plugin's things, which are known by the time a server collects scripts.
   api.onCustomEvent("sdk:collect-scripts", (event) => { for (const script of [require("./OrbProject.js"), require("./FistOfGuthix.js"), require("./StealingCreation.js")]) event.register(script); });
   api.onServerStartup(() => offer(api));
-  // A bot's setup names this plugin's own items in an attribute, as the server finds only its own by name. This event comes once it is dressed.
-  api.onCustomEvent("quest:setup-equipment", ({ player }) => {
-    const { WEARS } = require("./Plans.js"), Game = require("../Game.js"), wears = player?.getAttribute?.(WEARS);
-    if (!Array.isArray(wears)) return;
-    player.setAttribute(WEARS, null);
-    const { ItemDefinition, Item } = api.core, equipment = player.getEquipment();
-    for (const key of wears) {
-      // "fog-battle-hood-100": the game, and the name that it has there.
-      const [game] = key.split("-", 1), item = Game.of(game).as("item", key.slice(game.length + 1));
-      equipment.setItem(ItemDefinition.forId(item).getEquipmentType().getSlot(), new Item(item, 1));
-    }
-    equipment.refreshItems();
-  });
 }
 
 /** Saves the plans that the server doesn't have (what an administrator changed stays), and lets the three games wait for a player. */

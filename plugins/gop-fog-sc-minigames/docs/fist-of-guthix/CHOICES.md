@@ -50,7 +50,6 @@ No source had these numbers:
 - The staff of light's 50% chance to save runes together with battle robes, as Old School's staff of light is another item.
 - Nettles with the gloves.
 - Ratings in quick chat, and the high scores table. The scoreboard shows your own rating.
-- The stance of someone who holds the stone: animations 8998, 8997 and 9004 exist for it, but the server has no way for a plugin to give a worn item its own stance.
 
 ## Summoning
 

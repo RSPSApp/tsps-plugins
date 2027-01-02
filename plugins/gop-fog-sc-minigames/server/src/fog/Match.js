@@ -54,6 +54,7 @@ class Match {
       if (--this.ticks > 0) { if (this.ticks <= 3) for (const { player } of this.sides) player.forceChat(String(this.ticks)); }
       else this.begin();
     } else this.play();
+    for (const { player, gone } of this.sides) if (!gone) stance(player, holdsStone(player));
     if (this.phase !== "over") this.draw();
     return this.phase !== "over";
   }
@@ -252,6 +253,7 @@ class Match {
     const { player } = side;
     if (side.gone) return;
     side.gone = true;
+    stance(player, false);
     fighters.delete(player);
     if (this.sides.every((one) => !fighters.has(one.player))) matches.delete(this);
     cleanUp(player);
@@ -273,6 +275,23 @@ class Match {
   }
 }
 
+/** How someone stands, turns, walks and runs with the stone in both hands, as in 2008, in the order the appearance has them. */
+const STANCE = [8998, 9000, 8997, 9001, 9002, 9003, 9004];
+const stances = new WeakMap();
+function stance(player, holding) {
+  const mine = stances.get(player);
+  if (holding === (!!mine && player.getRenderAnimations() === mine)) return;
+  if (holding) {
+    const set = STANCE.map((one) => Kit.id(`animations/a${one}`));
+    stances.set(player, set);
+    player.setRenderAnimations(set);
+  } else {
+    stances.delete(player);
+    if (!mine || player.getRenderAnimations() !== mine) return;
+    player.setRenderAnimations(null);
+  }
+  player.getUpdateFlag().flag(Kit.core().Flag.APPEARANCE);
+}
 const holdsStone = (player) => STONES.some((stone) => id(stone) === worn(player, "WEAPON_SLOT")?.getId());
 const hurt = (player, amount) => { if (amount > 0) player.getCombat().getHitQueue().addPendingDamage([new (core().HitDamage)(amount, core().HitMask.RED)]); };
 const isFree = ({ x, y }) => core().RegionManager.getClipping(x, y, 0, null) === 0;

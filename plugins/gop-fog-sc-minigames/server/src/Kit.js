@@ -88,5 +88,5 @@ module.exports = ({ id, as, core, api }) => {
   const isAdmin = (player) => player.getRights().getId() >= 2;
   const time = (ticks) => { const seconds = Math.max(0, Math.ceil(ticks * 0.6)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
 
-  return { random, any, between, tile, at, distance, inside, here, name, animate, graphic, graphicAt, near, level, real, setLevel, gain, count, give, take, fits, worn, wear, strip, refreshWorn, restore, every, later, showAttack, isAdmin, time, as, id };
+  return { random, any, between, tile, at, distance, inside, here, name, animate, graphic, graphicAt, near, level, real, setLevel, gain, count, give, take, fits, worn, wear, strip, refreshWorn, restore, every, later, showAttack, isAdmin, time, as, id, core };
 };

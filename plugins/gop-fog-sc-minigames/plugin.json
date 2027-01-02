@@ -1568,7 +1568,14 @@
       "fog-a9016": "animations/fog-a9016",
       "fog-a9018": "animations/fog-a9018",
       "sc-a10586": "animations/sc-a10586",
-      "sc-a10624": "animations/sc-a10624"
+      "sc-a10624": "animations/sc-a10624",
+      "fog-a8997": "animations/fog-a8997",
+      "fog-a8998": "animations/fog-a8998",
+      "fog-a9000": "animations/fog-a9000",
+      "fog-a9001": "animations/fog-a9001",
+      "fog-a9002": "animations/fog-a9002",
+      "fog-a9003": "animations/fog-a9003",
+      "fog-a9004": "animations/fog-a9004"
     },
     "npcs": {
       "gop-portal": "npcs/gop-portal.json",
