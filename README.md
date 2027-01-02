@@ -41,6 +41,8 @@ Keep [tsps](https://github.com/RSPSApp/tsps) and `tsps-plugins` side by side. In
 | --- | --- |
 | `yarn start` | `yarn plugin:dev frost-king` |
 
+The preview builds and loads the server ZIP automatically. You can skip `plugin:build` and the manual install.
+
 Open the localhost URL printed by TSPS. Save a change to rebuild. Client previews refresh the browser. A changed server ZIP restarts the local world and disconnects players. A failed build leaves the last good preview running.
 
 Use one watcher per checkout. Install dependencies separately and leave the plugin you’re editing uninstalled. **Ctrl+C** ends the preview.
