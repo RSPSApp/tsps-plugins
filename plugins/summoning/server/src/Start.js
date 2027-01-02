@@ -14,18 +14,18 @@ const Pets = require("./summoning/Pets.Summoning.js");
 const Incubator = require("./summoning/Incubator.Summoning.js");
 const Quest = require("./summoning/Quest.Summoning.js");
 const House = require("./summoning/House.Summoning.js");
-const Places = require("./summoning/Map.Summoning.js");
+const patch = require("./summoning/map.json");
 const People = require("./summoning/People.Summoning.js");
 const Potion = require("./summoning/Potion.Summoning.js");
 const Content = require("./summoning/Content.Summoning.js");
 const { DEFINITIONS } = require("./summoning/Layout.Summoning.js");
-const { id } = require("./Game.js");
+const { id, main } = require("./Game.js");
 const { FAMILIARS, number, byPouch, byNpc, scrolls, CHARMS, charmsOf, OBELISK, spawns, animation, graphic, summoning } = require("./summoning/Data.Summoning.js");
 
 /** One in this many of the herbs and herb seeds that monsters drop is spirit weed. */
 const SPIRIT_WEED_CHANCE = 12;
 /** They only renew the points. */
-const SMALL_OBELISKS = new Set(spawns.objects.map((row) => row.id).filter((object) => ![OBELISK, ...["incubator", "trapdoor", "dead-body", "cellar-ladder"].map((name) => id(`summoning:${name}`))].includes(object)));
+const SMALL_OBELISKS = new Set(patch.objects.filter(row => row.id.startsWith("summoning:small-obelisk-")).map(row => id(row.id)));
 /** Bogrog's option that swaps pouches and scrolls for shards. */
 const SWAP = 4;
 
@@ -39,9 +39,8 @@ module.exports = {
     Potion.start(api);
     Content.start(api);
     for (const definition of DEFINITIONS) api.registerCustomInterface(definition);
-    Places.start(api);
-    api.registerDefinitionSource("object_spawns", { name: "summoning", load: () => spawns.objects });
     api.registerDefinitionSource("npc_spawns", { name: "summoning", load: () => spawns.npcs });
+    spawns.objects = main().applyMapPatch(api, patch);
 
     const gain = (player, experience) => player.getSkillManager().addExperiences(skill, experience);
     const levelOf = (player) => player.getSkillManager().getMaxLevel(skill);

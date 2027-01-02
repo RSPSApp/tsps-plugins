@@ -9,7 +9,7 @@ const FAMILIARS = [...OWN, ...familiarsOfOthers()];
 /** "<package>:<thing>" as its number; a number stays what it is. */
 const number = (name) => typeof name === "string" && name.includes(":") ? id(name) : name;
 const placed = ({ id: name, ...row }) => ({ id: number(name), ...row });
-const { objects, npcs } = require("./spawns.json");
+const { npcs } = require("./spawns.json");
 
 module.exports = {
   FAMILIARS,
@@ -29,7 +29,7 @@ module.exports = {
   charmsOf: require("./charms.json"),
   OBELISK: id("summoning:obelisk"),
   SAVED_ATTRIBUTE: "summoning:familiar",
-  spawns: { objects: objects.map(placed), npcs: npcs.map(placed) },
+  spawns: { objects: [], npcs: npcs.map(placed) },
   animation: (name) => id(`summoning:animations/a${name}`),
   graphic: (name) => id(`summoning:graphics/g${name}`),
   number,
