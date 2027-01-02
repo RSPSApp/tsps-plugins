@@ -5,18 +5,9 @@
 // plugin alone logs anybody in or out. It also starts them with the server, when the owner lists the plan in BOT_PLANS_RUN (see the guide).
 const Settings = require("./Settings.LivingPlayer");
 
-// The basic starter set, besides its coins: the same as in plans/living-players.json (a test compares them).
-const BASIC = [
-    ["Bronze full helm", 1], ["Bronze platebody", 1], ["Bronze platelegs", 1], ["Bronze boots", 1], ["Bronze kiteshield", 1], ["Bronze scimitar", 1],
-    ["Leather cowl", 1], ["Leather body", 1], ["Leather chaps", 1], ["Leather vambraces", 1], ["Leather boots", 1], ["Bronze arrow", 200],
-    ["Staff of air", 1], ["Blue wizard hat", 1], ["Blue wizard robe", 1], ["Blue skirt", 1], ["Amulet of magic", 1], ["Air rune", 200],
-    ["Mind rune", 200], ["Water rune", 50], ["Earth rune", 50], ["Fire rune", 50], ["Body rune", 25], ["Hammer", 1],
-    ["Knife", 1], ["Chisel", 1], ["Needle", 1], ["Thread", 20], ["Shears", 1], ["Spade", 1],
-    ["Fishing rod", 1], ["Fishing bait", 50], ["Trout", 20],
-];
-const START = { x: 3222, y: 3218, z: 0 }; // Lumbridge
-
-const ID = "living-players";
+const template = require("../plans/living-players.json");
+const defaults = template.rows[0];
+const ID = template.id;
 const ROW = 100, ROWS = 12; // the most characters in a plan's row, and rows in a plan
 const USAGE = "::living add <number> | remove <number> | start | stop | status";
 
@@ -24,11 +15,11 @@ const USAGE = "::living add <number> | remove <number> | start | stop | status";
 function setup() {
     const set = Settings.get("starterSet"), coins = Settings.get("starterCoins");
     const bank = set !== "basic" ? []
-        : BASIC.map(entry => [...entry]);
+        : defaults.setup.bank.filter(([name]) => name !== "Coins").map(entry => [...entry]);
     if (set !== "none" && coins > 0) bank.unshift(["Coins", coins]);
     return { onboarded: false, ...(bank.length ? { bank } : {}) };
 }
-const newRow = count => ({ script: "living_player", count, persistent: true, location: { ...START }, setup: setup(), prefix: String(Settings.get("namePrefix")).trim().slice(0, 8).trim() || "Living" });
+const newRow = count => ({ script: "living_player", count, persistent: true, location: { ...defaults.location }, setup: setup(), prefix: String(Settings.get("namePrefix")).trim().slice(0, 8).trim() || "Living" });
 const alike = (a, b) => JSON.stringify([a.setup, a.prefix]) === JSON.stringify([b.setup, b.prefix]);
 const total = rows => rows.reduce((sum, row) => sum + row.count, 0);
 
@@ -79,11 +70,19 @@ function register(api) {
     const rowsOf = p => p?.rows ?? [], running = p => Boolean(p?.deployed || p?.instances?.length);
     const problems = list => (list.length ? " Not all could: " + [...new Set(list)].slice(0, 3).join("; ") + "." : "");
     const start = () => ask("plan-deploy", { id: ID, trigger: "now", source: "living-player" });
+    // Plans saved by 0.1.0 have no variables. Keep any explicit row choices and the existing accounts.
+    const withControls = rows => ({
+        variables: template.variables,
+        rows: rows.map(row => ({ ...row, params: {
+            ...defaults.params, ...row.params,
+            activities: { ...defaults.params.activities, ...row.params?.activities },
+        } })),
+    });
     const grow = (p, rows) => {
-        if (!p) ask("plan-save", { plan: { id: ID, name: "Living Players", category: "world", description: DESCRIPTION, rows } });
+        if (!p) ask("plan-save", { plan: { id: ID, name: "Living Players", category: "world", description: DESCRIPTION, ...withControls(rows) } });
         // The plan's other fields, and every row's own, stay as they are.
         else {
-            const { runs = [] } = ask("plan-update", { id: ID, changes: { rows }, applyToRuns: running(p) });
+            const { runs = [] } = ask("plan-update", { id: ID, changes: p.variables ? { rows } : withControls(rows), applyToRuns: running(p) });
             if (running(p)) return { bots: runs.flatMap(run => run.added ?? []), problems: runs.flatMap(run => run.problems ?? []) };
         }
         return start();
@@ -117,7 +116,8 @@ function register(api) {
             if (running(p)) return `${total(rows)} characters are running already.`;
             const most = Settings.get("maxCharacters");
             if (total(rows) > most) return `Nobody was started: ${total(rows)} characters are saved and this server allows ${most}. Take some away (::living remove ${total(rows) - most}) or raise Most characters at once in the server panel.`;
-            const done = start();
+            const done = p.source === "default" ? grow(p, rows.map(row => ({ ...row, ...newRow(row.count) })))
+                : p.variables ? start() : grow(p, rows);
             return `${done.bots.length} of ${total(rows)} characters logged in.${problems(done.problems ?? [])}${missing()}`;
         },
         stop() { return plan() ? `${ask("plan-stop", { id: ID }).removed.length} characters logged out. They are kept: ::living start brings them back.` : "There are no characters yet. " + USAGE; },

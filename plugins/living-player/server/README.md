@@ -24,7 +24,7 @@ There are no dates: how fast it goes depends on who [helps](#help-make-it-better
 
 ## What you need
 
-- TSPS from 30 December 2026 (commit `c1ad5cee48`) or newer.
+- TSPS with [Hub plan support](https://github.com/RSPSApp/tsps/pull/12111) (tested on `c6c236437f`) or newer. If you installed 0.1.1 on an older server, reinstall it after updating so the installer keeps the plan.
 - The server's own **Bots** plugin switched on, as it is by default. It logs the characters in and out.
 - Quest guidance is built into the TSPS Player SDK.
 
@@ -36,7 +36,11 @@ There are no dates: how fast it goes depends on who [helps](#help-make-it-better
 
 ## Start some
 
-No character plays until you start one. The commands are for owners and administrators only.
+Installing adds a stopped **Living Players** template under **World**. No character plays until you start one. The commands are for owners and administrators only.
+
+On the untouched template, `::living start` creates ten characters and `::living add 3` creates three. Both use your configured starter set, coins and name prefix. Starting directly from `::bots`, the server panel or the startup list uses the setup saved in the plan itself. Edit it there first if you want a different setup.
+
+For a town from 0.1.0, the next `::living add` or `::living start` adds the activity switches without replacing the existing characters. Removing everyone and adding characters again restores the template switches.
 
 | Command | What it does |
 | --- | --- |
@@ -90,6 +94,7 @@ Each row of a plan can also set the script's own parameters. The useful ones:
 | `activity` | `auto` | Hold it to one thing: `fishing`, `mining`, `combat`, `questing` and others |
 | `priority` | `auto` | Prefer one thing, and do others when it cannot |
 | `members` | on | Off: free-to-play content only |
+| `activities` | `{}` | A plan can switch off individual activities. World restrictions always apply. Try unfinished quests is off in the world by default. |
 | `remember` | on | Keep its character and memory on the account |
 
 ## How many can my server take?

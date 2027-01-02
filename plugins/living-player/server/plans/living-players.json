@@ -13,7 +13,7 @@
         "quests": { "type": "boolean", "label": "Quests", "default": true },
         "combat": { "type": "boolean", "label": "Combat", "default": true },
         "grandExchange": { "type": "boolean", "label": "Grand Exchange", "default": true },
-        "unfinishedQuests": { "type": "boolean", "label": "Try unfinished quests", "default": false },
+        "unfinishedQuests": { "type": "boolean", "label": "Try unfinished quests", "default": true },
         "wilderness": { "type": "boolean", "label": "Wilderness", "default": true },
         "trainFishing": { "type": "boolean", "label": "Fishing", "default": true },
         "trainCooking": { "type": "boolean", "label": "Cooking", "default": true },

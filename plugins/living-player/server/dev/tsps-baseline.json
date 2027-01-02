@@ -1,6 +1,6 @@
 {
-  "commit": "c1ad5cee48e3a2bce421a4dca8ec9ce2cae1e0d2",
+  "commit": "c6c236437f2db953ceebb3974177d6f3d266060c",
   "checkout": "../../../../../tsps",
-  "pinned": "2026-12-30",
+  "pinned": "2027-01-02",
   "note": "The TSPS commit this is built and tested on. TSPS_CHECKOUT names another folder than tsps beside this repository."
 }

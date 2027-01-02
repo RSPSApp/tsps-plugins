@@ -68,6 +68,14 @@ For an older plugin, follow the [upgrade guide](MIGRATION.md).
 
 Each server component lives in `plugins/<id>/server/`. Its format-1 ZIP contains `plugin.json` and one CommonJS entry named `<name>.plugin.js` at the ZIP root. The manifest includes the package ID, TSPS plugin name, version and description. The entry exports the same plugin name and a `register(api)` function. The ZIP and the sum of its expanded files must each fit within 64 MiB.
 
+### Optional bot plans
+
+List plan IDs in `server.botPlans`, for example `"botPlans": ["living-players"]`.
+Each ID names a JSON file in `server/plans/` with the same ID and a nonempty `rows` array.
+Choose unique IDs and leave the `_solo` suffix to the server. The Hub embeds the declared
+plans in the ZIP manifest. [TSPS with plan support](https://github.com/RSPSApp/tsps/pull/12111)
+offers them as defaults when the plugin loads. Installing alone starts no bots.
+
 ### Optional cache assets
 
 Put all assets in an optional `cache/` beside `server/` and `client/`. Declare paths

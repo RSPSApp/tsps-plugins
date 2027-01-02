@@ -16,7 +16,7 @@ const Control = tsps("plugins/bots/Control.Bots"), Host = tsps("plugins/bots/Hos
 
 function server(config = {}, { bots = true, refuse = null } = {}) {
     Plans.reset();
-    Plans.useShipped(tsps("plugins/bots/Startup.Bots").SHIPPED);
+    Plans.pluginsLoaded({ files: [] });
     Plans._state.file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "living-")), "bot-plans.json");
     const h = { commands: {}, calls: [], online: new Set(), hooks: [] };
     const none = fakeSdk({ core: { PlayerRights: { ADMINISTRATOR: "admin" } }, emitCustomEvent() {}, onCustomEvent() {}, registerCommand() {}, log() {} });
@@ -210,13 +210,17 @@ test("status says the server has no Quest Helper once a character was told so, u
     assert.doesNotMatch(h.type("status"), /Missing/);
 });
 
-test("an installed template stays stopped, and the first add uses the requested population", () => {
-    const h = server();
+function installTemplate() {
     const folder = path.dirname(Plans._state.file), dir = path.join(folder, "living-player");
     fs.mkdirSync(dir);
     fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify({ format: 1, id: "living-player", name: "LivingPlayer", botPlans: [TOWN] }));
     fs.writeFileSync(path.join(dir, "LivingPlayer.plugin.js"), "");
-    Plans.useShipped(tsps("plugins/bots/Startup.Bots").SHIPPED, folder);
+    Plans.pluginsLoaded({ files: [path.join(dir, "LivingPlayer.plugin.js")] });
+}
+
+test("an installed template stays stopped, and the first add uses the requested population", () => {
+    const h = server();
+    installTemplate();
     assert.equal(h.plan().source, "default");
     assert.equal(h.online.size, 0);
     assert.match(h.type("add 3"), /3 added: 3 characters/);
@@ -236,5 +240,47 @@ test("a plan can restrict activities without changing other characters or overri
     assert.equal(policy.trains("mining"), true);
     assert.equal(Settings.questHeld(() => false, params)("cooks_assistant"), true);
     assert.equal(Settings.policy(rules).trains("fishing"), true);
+    Settings.load({});
+});
+
+test("start uses owner settings on the template and keeps them after a stop", () => {
+    const config = { "LivingPlayer:starterSet": "coins", "LivingPlayer:starterCoins": 123, "LivingPlayer:namePrefix": "Town" };
+    const h = server(config);
+    installTemplate();
+    assert.match(h.type("start"), /10 of 10/);
+    assert.equal(h.plan().rows[0].prefix, "Town");
+    assert.deepEqual(h.plan().rows[0].setup.bank, [["Coins", 123]]);
+    assert.equal(h.plan().rows[0].params.activities.combat, "$combat");
+    h.type("stop");
+    config["LivingPlayer:starterSet"] = "none";
+    h.type("start");
+    assert.deepEqual(h.plan().rows[0].setup.bank, [["Coins", 123]]);
+});
+
+test("upgrading and recreating a town keep the template switches and existing row choices", () => {
+    const h = server();
+    h.control("plan-save", { plan: { id: Town.ID, rows: [{ ...Town.grown([], 2)[0], params: { members: false, build: "skiller" } }] } });
+    installTemplate();
+    assert.match(h.type("add 1"), /1 added/);
+    assert.equal(h.plan().rows[0].params.members, false);
+    assert.equal(h.plan().rows[0].params.build, "skiller");
+    assert.equal(h.plan().rows[0].params.activities.combat, "$combat");
+    assert.equal(Object.keys(h.plan().variables).length, 24);
+    h.type("remove 3");
+    assert.equal(h.plan(), null);
+    h.type("add 2");
+    assert.equal(h.count(), 2);
+    assert.equal(h.plan().rows[0].params.activities.combat, "$combat");
+    assert.equal(Object.keys(h.plan().variables).length, 24);
+});
+
+test("the template leaves unfinished quests to the world unless explicitly restricted", () => {
+    const params = Plans.expand(TOWN, Plans.resolveVariables(TOWN, {}))[0].params;
+    for (const allowed of [false, true]) {
+        server({ "LivingPlayer:unfinishedQuests": allowed });
+        assert.equal(Settings.questHeld(() => false, params)("dragon_slayer_ii"), !allowed);
+    }
+    params.activities.unfinishedQuests = false;
+    assert.equal(Settings.questHeld(() => false, params)("dragon_slayer_ii"), true);
     Settings.load({});
 });
